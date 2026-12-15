@@ -65,12 +65,13 @@ from dance.pipeline.utils.device import pick_device
 logger = logging.getLogger(__name__)
 
 try:
-    import librosa
     import numpy as np
     import soundfile as sf
     import torch
     from demucs.apply import apply_model
     from demucs.pretrained import get_model
+
+    from dance.audio.loading import load_audio
 
     _DEMUCS_OK = True
 except ImportError:
@@ -384,12 +385,13 @@ class StemSeparationStage:
             raise FileNotFoundError(path)
 
         logger.info("Separating: %s — %s", track.artist, track.title)
-        # Load via librosa as stereo at Demucs's native sample rate, then
-        # convert to a torch tensor. We use librosa rather than torchaudio
-        # because torchaudio 2.9 dropped its built-in loader in favor of
-        # torchcodec, which would be an extra dep + a system FFmpeg.
+        # Load via librosa (through load_audio, which lets one thread read at
+        # a time) as stereo at Demucs's native sample rate, then convert to a
+        # torch tensor. We use librosa rather than torchaudio because
+        # torchaudio 2.9 dropped its built-in loader in favor of torchcodec,
+        # which would be an extra dep + a system FFmpeg.
         # No CLI-style standardisation — see the module docstring.
-        audio_np, _ = librosa.load(str(path), sr=self._model.samplerate, mono=False)
+        audio_np, _ = load_audio(path, sr=self._model.samplerate, mono=False)
         if audio_np.ndim == 1:
             audio_np = np.stack([audio_np, audio_np], axis=0)
         elif audio_np.shape[0] > 2:

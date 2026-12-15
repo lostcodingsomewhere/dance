@@ -24,7 +24,7 @@ def test_separate_feeds_shifts_and_bit_depth_from_settings(tmp_path, session, ma
         demucs_bit_depth="PCM_24",
     )
     audio = tmp_path / "mix.wav"
-    audio.write_bytes(b"RIFF0000WAVE")  # existence only — librosa.load is mocked
+    audio.write_bytes(b"RIFF0000WAVE")  # existence only — load_audio is mocked
     track = make_track(
         file_path=str(audio),
         file_name=audio.name,
@@ -62,8 +62,8 @@ def test_separate_feeds_shifts_and_bit_depth_from_settings(tmp_path, session, ma
         patch.object(sep, "sf") as msf,
         patch.object(sep, "torch") as mtorch,
         patch.object(
-            sep.librosa,
-            "load",
+            sep,
+            "load_audio",
             lambda *a, **k: (np.zeros((2, 128), dtype="float32"), 44100),
         ),
     ):

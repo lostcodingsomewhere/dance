@@ -43,7 +43,8 @@ from dance.pipeline.utils.pads import pad_region, pick_pads, section_from_phrase
 logger = logging.getLogger(__name__)
 
 try:
-    import librosa
+    from dance.audio.loading import load_audio
+
     _LIBROSA_OK = True
 except ImportError:
     _LIBROSA_OK = False
@@ -99,7 +100,7 @@ class RegionDetectionStage:
             if not path.exists():
                 raise FileNotFoundError(path)
 
-            audio, sr = librosa.load(str(path), sr=self.sample_rate, mono=True)
+            audio, sr = load_audio(path, sr=self.sample_rate, mono=True)
             duration_ms = int(len(audio) * 1000 / sr)
 
             beat_times, _ = detect_beats(audio, sr, bpm=full_analysis.bpm)

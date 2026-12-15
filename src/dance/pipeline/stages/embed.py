@@ -45,9 +45,10 @@ from dance.pipeline.utils.device import pick_device
 logger = logging.getLogger(__name__)
 
 try:
-    import librosa
     import torch
     from transformers import ClapModel, ClapProcessor
+
+    from dance.audio.loading import load_audio
 
     _CLAP_OK = True
 except ImportError:  # pragma: no cover — exercised only on installs missing deps
@@ -184,7 +185,7 @@ class EmbeddingStage:
     @staticmethod
     def _load_audio(path: Path) -> np.ndarray:
         """Load a file as 48kHz mono float32."""
-        audio, _ = librosa.load(str(path), sr=CLAP_SAMPLE_RATE, mono=True)
+        audio, _ = load_audio(path, sr=CLAP_SAMPLE_RATE, mono=True)
         return audio.astype(np.float32, copy=False)
 
     def encode_text(self, text: str) -> np.ndarray:

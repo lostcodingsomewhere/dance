@@ -166,6 +166,56 @@ Append to the top. Use this template:
 **Next time:** one thing to try
 ```
 
+### 2026-12-14 — The MacBook's library has its pads; the pipeline no longer dies when two workers open MP3s at once (no DJing, no rig)
+
+**Played:** Nothing. On the MacBook, with no APC40 and no Scarlett. No audio was
+played and Live was not used.
+**Worked:**
+- **The MacBook's library is up to date.** The one pending database change was
+  applied, then region detection was run again: 6,975 pads on 280 songs, five per
+  column on 277 of them. Beats, sections, cues and loops came out as they were.
+  Open in Live no longer skips a column for want of pads. Backups from before each
+  step are in `~/.dance/backups/` (`dance.db.pre-alembic-a1c5d9e3f7b2.2026-12-14`,
+  `dance.db.pre-reprocess-pads.2026-12-14`).
+- **Found on the way: the stock command crashed.** `dance reprocess --from
+  detect_regions --all` died after five seconds with a bus error (exit 138). Two
+  workers had opened MP3s at the same moment, and the library that reads audio
+  files is not safe for that. It was not Demucs and not MPS. The pads run above was
+  done with one worker.
+- **Fixed.** Every audio file is now read through one function that lets one thread
+  read at a time (`dance.audio.loading.load_audio`). The samples it returns are the
+  same as before, bit for bit. A test fails if any code reads audio another way.
+- Checked on real songs, on scratch copies of the library only:
+  - With a test that makes two MP3 opens land at the same instant, the old code
+    died in 10 of 100 two-thread trials and 2 of 10 pipeline runs. The fixed code
+    died in none, and the test could never get two opens to meet.
+  - Nothing else changed. Old code and fixed code each ran the same 20 songs
+    through all five stages: the two results are identical row for row, the 99
+    embeddings bit for bit. With Demucs' random shifts off, the stems of two songs
+    came out byte for byte the same. The lock costs about 1% on a real stage
+    (864 ms per song before, 874 ms after, inside the noise).
+  - Two songs went through all five stages from nothing (Demucs and CLAP for
+    real, stems written to a scratch folder).
+  - The stock command on all 280 songs, two workers, the run that had crashed:
+    finished in 150 s with no errors (one worker took about 235 s) and left
+    every table identical to the library's.
+- The numbers and the crash's signature are in `docs/troubleshooting.md`, "Bus
+  error when two workers open MP3s at once".
+- Seen on the way: this library's BPM confidence values come from the analysis run
+  of 2026-10-13, which started before the change that raises them was committed
+  that day. Re-analysing 20 songs on a scratch copy raised all 20, from 0.40 to
+  0.83 on average; the BPMs themselves did not move. `dance reprocess --from
+  analyze --all` would bring the library up to date. Not done.
+**Broke / not known yet:**
+- The deep tagger (`dance tag --deep`) was not run: its model is not on the
+  MacBook. What it loads was checked sample for sample.
+- The Mac mini was not touched. It still has the crash until it pulls this change.
+- Songs 131 and 222 ("Open Doors") are still in `error` from stem separation (MPS
+  out of memory). Not looked at.
+**Next time:** On the Mac mini: `git pull`, then `dance doctor`. If it reports a
+pending database change, back up and migrate, then `dance reprocess --from
+detect_regions --all` (safe with two workers now). Then `docs/session-1.md`.
+
 ### 2026-12-14 — The app follows faders and Track Activators; the effect buttons are gone (no DJing, no rig)
 
 **Played:** Nothing. On the MacBook again, with no APC40 and no Scarlett. Live was

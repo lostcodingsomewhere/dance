@@ -42,6 +42,9 @@ except ImportError:
 # librosa is more reliable as a fallback
 try:
     import librosa
+
+    from dance.audio.loading import load_audio
+
     LIBROSA_AVAILABLE = True
 except ImportError:
     LIBROSA_AVAILABLE = False
@@ -160,8 +163,7 @@ class AnalysisStage:
     def _load_audio(self, file_path: Path) -> tuple[np.ndarray, int]:
         """Load audio file as mono float array."""
         if LIBROSA_AVAILABLE:
-            audio, sr = librosa.load(str(file_path), sr=self.sample_rate, mono=True)
-            return audio, sr
+            return load_audio(file_path, sr=self.sample_rate, mono=True)
         elif ESSENTIA_AVAILABLE:
             loader = es.MonoLoader(filename=str(file_path), sampleRate=self.sample_rate)
             return loader(), self.sample_rate
