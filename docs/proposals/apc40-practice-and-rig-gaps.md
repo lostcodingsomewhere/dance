@@ -1,6 +1,6 @@
 # The APC40 as the instrument: a practice path, and the gaps in the rig
 
-**Status:** PROPOSED 2026-12-14. Tracks A and E are done in the working tree. Track C (option A) and D1 got their go-ahead the same day and are built, also in the working tree. B1 and B2 change the `.als` writer and D2 to D4 are features; they wait for a go-ahead (CLAUDE.md rule 1).
+**Status:** PROPOSED 2026-12-14. Tracks A and E are done. Track C (option A) and D1 got their go-ahead the same day and are built. B1 and B2 change the `.als` writer and D2 to D4 are features; they wait for a go-ahead (CLAUDE.md rule 1).
 
 **Read this first:** everything below was worked out on the MacBook, with no APC40 and no Scarlett attached. Live was not opened, except once for the check under Track D1 (audio off, nothing loaded, played or saved). Facts come from the code, the `.als` template, Akai's documents and Live's own APC40 script. Nothing has been tried on the rig. The section "First session on the rig" lists what only the rig can answer.
 
@@ -29,7 +29,7 @@ Three things are in the way:
 | The pad colours by section. | `cue_clips.py` and `live-compat.md`: the indices are a guess at Live's palette and have not been looked at on screen or on the pads. |
 | Tests. | `pytest`: 1072 passed before this work. After Tracks C and D1: 1077 passed (five new, in `tests/test_osc.py`). The app's numbers are under Track D1. |
 
-## Track A. A practice path (done, uncommitted)
+## Track A. A practice path (done)
 
 `docs/course/practice.html`, served by the app at `/course/practice.html`. A pretend rig in the browser: the same eight columns, five section rows, Clip Stop row, Scene Launch buttons, faders and crossfader, with four synthesized songs (no audio files) and Live's two timing rules: pads and stops wait for the bar, faders and the crossfader act at once.
 
@@ -133,7 +133,7 @@ What was checked:
 
 ## Track E. Repo and docs (done, or yours to do)
 
-Done in the working tree:
+Done:
 
 - Course: lessons 2.2, 3.3, 4.1, 4.2, 5.1, 6.1 to 6.5 and 9.1 corrected against the code (the prepared Set and Open in Live, rows as sections, what a pad does when pressed twice, pad colours, the record button, sends, the Mac mini). 6.4 and 6.5 were rewritten: they taught the filter-on-a-send setup.
 - `docs/session-1.md` recut around a prepared Set and the first four lessons. `LEARNING.md`: the ladder in place of the phase table, a current runbook, a dated entry.
@@ -141,7 +141,7 @@ Done in the working tree:
 
 Yours to do, on the MacBook this was written on (the rig may differ, and `dance doctor` there will say):
 
-- The main checkout at `~/git/dance` is 122 commits behind `origin/main`.
+- The main checkout at `~/git/dance` is more than 120 commits behind `origin/main`.
 - `dance doctor` fails: the database is one migration behind. It also warns that yt-dlp is 272 days old and that Live here (12.4.1) is newer than the template.
 
 ## Order of work
