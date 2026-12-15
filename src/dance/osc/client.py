@@ -491,6 +491,24 @@ class AbletonOSCClient:
     def stop_listen_solo(self, track: int) -> None:
         self._send("/live/track/stop_listen/solo", track)
 
+    def start_listen_track_volume(self, track: int) -> None:
+        """Subscribe to a track's fader. AbletonOSC pushes
+        ``/live/track/get/volume`` (track, 0-1) on every move AND once
+        immediately on subscribe. 0.0 is the bottom of the fader."""
+        self._send("/live/track/start_listen/volume", track)
+
+    def stop_listen_track_volume(self, track: int) -> None:
+        self._send("/live/track/stop_listen/volume", track)
+
+    def start_listen_track_mute(self, track: int) -> None:
+        """Subscribe to a track's Track Activator. AbletonOSC pushes
+        ``/live/track/get/mute`` (track, 0|1) on every change AND once
+        immediately on subscribe. 1 means the track is switched off."""
+        self._send("/live/track/start_listen/mute", track)
+
+    def stop_listen_track_mute(self, track: int) -> None:
+        self._send("/live/track/stop_listen/mute", track)
+
     def start_listen_track_meter(self, track: int) -> None:
         """Subscribe to a track's output meter level. AbletonOSC pushes
         ``/live/track/get/output_meter_level`` replies at Live's meter rate

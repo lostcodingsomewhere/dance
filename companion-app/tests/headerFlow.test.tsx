@@ -67,6 +67,7 @@ const LIVE_AT_REST: AbletonState = {
   playing_positions: {},
   crossfader: 0,
   soloed_kinds: [],
+  muted_kinds: [],
   deck_map_revision: 1,
 };
 

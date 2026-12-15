@@ -12,13 +12,16 @@ import { BoothColumnHeaders } from "../src/components/BoothColumnHeaders";
  * name a strip that controls something else.
  */
 
-const state = { columns: {} as Record<string, number> };
+const state = {
+  columns: {} as Record<string, number>,
+  live: {} as Record<string, unknown>,
+};
 
 vi.mock("../src/hooks/useDeckMap", () => ({
   useDeckMap: () => ({ data: { columns: state.columns, cells: [] } }),
 }));
 vi.mock("../src/hooks/useAbletonState", () => ({
-  useAbletonState: () => ({ soloed_kinds: [], playing_clips: {} }),
+  useAbletonState: () => ({ soloed_kinds: [], playing_clips: {}, ...state.live }),
 }));
 vi.mock("../src/hooks/useTransport", () => ({
   useSoloTrack: () => ({ mutate: vi.fn() }),
@@ -45,6 +48,7 @@ function renderHeaders() {
 
 beforeEach(() => {
   state.columns = { ...ALIGNED };
+  state.live = {};
 });
 
 describe("APC40 fader badges", () => {
@@ -72,5 +76,54 @@ describe("APC40 fader badges", () => {
       .map((k) => screen.queryByTestId(`fader-badge-${k}`)?.textContent)
       .filter((t) => t === "1");
     expect(ones).toHaveLength(0);
+  });
+});
+
+describe("a column that is not being heard", () => {
+  function tagOn(deckKind: string): HTMLElement | null {
+    return screen.queryByTestId(`unheard-${deckKind}`);
+  }
+
+  it("carries no tag while Live says nothing is in the way, or says nothing at all", () => {
+    renderHeaders();
+    for (const deckKind of Object.keys(ALIGNED)) expect(tagOn(deckKind)).not.toBeInTheDocument();
+  });
+
+  it("says in one word whether the track is off, the fader is down or the deck is behind the crossfader", () => {
+    state.live = {
+      muted_kinds: ["vocals_a"],
+      track_volumes: { [ALIGNED.bass_a]: 0, [ALIGNED.drums_a]: 0.7 },
+      crossfader: -1,
+    };
+    renderHeaders();
+
+    expect(tagOn("vocals_a")).toHaveTextContent("off");
+    expect(tagOn("vocals_a")).toHaveAttribute(
+      "title",
+      "Vocals A's track is switched off in Live (its Track Activator), so what plays here is left out of the recs, the key and the play log.",
+    );
+    expect(tagOn("bass_a")).toHaveTextContent("down");
+    expect(tagOn("bass_a")?.title).toContain("Bass A's fader is at the bottom");
+    // The word takes the name's place on the chip; the name stays for a screen reader.
+    expect(tagOn("bass_a")?.parentElement).toHaveTextContent(/bass\s*a/i);
+    for (const onDeckB of ["drums_b", "bass_b", "vocals_b", "other_b"]) {
+      expect(tagOn(onDeckB)).toHaveTextContent("behind");
+    }
+    expect(tagOn("drums_b")?.title).toContain("Drums B's deck is fully behind the crossfader");
+    expect(tagOn("drums_a")).not.toBeInTheDocument();
+    expect(tagOn("other_a")).not.toBeInTheDocument();
+  });
+
+  it("goes by the column's own Ableton track, not its place on screen", () => {
+    state.columns = SHIFTED;
+    state.live = { track_volumes: { [ALIGNED.bass_a]: 0 } };
+    const withAnotherTracksFaderDown = renderHeaders();
+    // Track 1 is one of the user's own tracks here; bass_a sits on track 4.
+    expect(tagOn("bass_a")).not.toBeInTheDocument();
+    withAnotherTracksFaderDown.unmount();
+
+    state.live = { track_volumes: { [SHIFTED.bass_a]: 0 } };
+    renderHeaders();
+    expect(tagOn("bass_a")).toHaveTextContent("down");
   });
 });

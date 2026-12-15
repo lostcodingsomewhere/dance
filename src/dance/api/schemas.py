@@ -459,6 +459,8 @@ class AbletonStateOut(BaseModel):
     is_playing: bool | None = None
     beat: float | None = None
     playing_clips: dict[int, int] = Field(default_factory=dict)
+    # track_index → fader position 0-1 (0.0 is the bottom, 0.85 is 0 dB),
+    # subscribed on deck columns.
     track_volumes: dict[int, float] = Field(default_factory=dict)
     # track_index → output meter level 0-1, subscribed on deck columns.
     track_meters: dict[int, float] = Field(default_factory=dict)
@@ -472,6 +474,9 @@ class AbletonStateOut(BaseModel):
     # Cue, these are routed to the headphone PFL bus). Canonical deck-kind
     # strings in _DECK_KINDS order, e.g. ["drums_a", "mix_b"].
     soloed_kinds: list[str] = Field(default_factory=list)
+    # Deck-kinds whose Live track is switched off (Track Activator off), in
+    # the same order. A playing clip on one of these is not being heard.
+    muted_kinds: list[str] = Field(default_factory=list)
     # Monotonic counter that bumps on every deck-cell map mutation (load /
     # clear / move / anchor-fill / resync). The FE refetches GET
     # /ableton/decks the instant this changes instead of polling on a timer.

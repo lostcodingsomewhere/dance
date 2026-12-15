@@ -1,6 +1,7 @@
 # Hardware-and-Live-Controls Discussion
 
 Status: **discussion / proposal — not implemented**
+See also (2026-12-14): [`apc40-practice-and-rig-gaps.md`](apc40-practice-and-rig-gaps.md) checks each APC40 control against Akai's guide and Live's own script, and proposes the per-stem filter. Where the two documents disagree about what a control does, that one is newer. The app's FX buttons that grew out of sections 2 and 3 here were removed on 2026-12-14 (track C there); the returns and the Sends knobs are unchanged.
 Audience: you (the DJ) + future-Claude
 Goal: figure out (1) how to fix the waveform-click-past-halfway issue in a way that fits your section-snap intent, (2) what to do with the APC40 mk2 surfaces we currently waste, and (3) how "speedup / risers / drops" should actually work given the stem-in-Live architecture. Bias toward **simple, few moving parts**, no Bluetooth, no extra devices.
 

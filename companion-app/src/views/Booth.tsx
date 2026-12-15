@@ -18,7 +18,7 @@ import { useBoothFollowsLive } from "../hooks/useBoothFollowsLive";
  *   ┌─ MasterStrip (BPM · KEY · energy arc · session chip · ⌘K · tabs) ─┐
  *   ├─────────────────────────────────────────────────────────────────┤
  *   │ TwoDeckStrip (Deck A / Deck B stacked-stem waveforms + per-deck   │
- *   │   header: ◇ mix reference, PFL, FX, sync)                         │
+ *   │   header: ◇ mix reference, PFL, sync)                             │
  *   │ Crossfader (A | B — mirrors APC40 hardware fader)                 │
  *   │ BoothColumnHeaders (8 chips: DRUMS A · BASS A · VOCALS A · … in   │
  *   │   APC40 fader order, with Solo "S" buttons)                       │

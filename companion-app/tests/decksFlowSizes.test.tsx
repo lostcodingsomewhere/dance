@@ -53,17 +53,8 @@ function nextPickAsRecommendation() {
   };
 }
 
-function aSetWithEveryFxAuthored({ method, path, body }: SeenRequest): unknown {
+function aSetMidWayThrough({ method, path, body }: SeenRequest): unknown {
   if (path.endsWith("/ableton/decks")) return { columns: LIVE_TRACK_OF, cells: inLive };
-  if (path.endsWith("/ableton/fx/state")) {
-    const nothingEngaged = { a: false, b: false };
-    return {
-      filter: nothingEngaged,
-      reverb: nothingEngaged,
-      delay: nothingEngaged,
-      discovered: { returns: { filter: 10, reverb: 11, delay: 12, riser: 13 }, scenes: { riser: 0 } },
-    };
-  }
   if (path.endsWith(`/tracks/${ON_DECK_A.track_id}/waveform`)) {
     return { peaks: [0.2, 0.9, 0.4], duration_seconds: 240, num_peaks: 3 };
   }
@@ -115,7 +106,6 @@ async function bothDecksPlayingWithTheNextPickArmed(): Promise<void> {
   fireEvent.click(await screen.findByTitle("Load → Deck A"));
   await screen.findByTestId("armed-a");
   await within(deck("A")).findByRole("button", { name: "SYNC" });
-  await screen.findByRole("button", { name: "Fire riser" });
 }
 
 function titleOn(side: "A" | "B", title: string): HTMLElement {
@@ -155,7 +145,7 @@ beforeEach(async () => {
     ...songOn(0, "a", ON_DECK_A),
     ...withBorrowedBass(songOn(0, "b", ON_DECK_B)),
   ]);
-  backend = new BoothBackend(aSetWithEveryFxAuthored);
+  backend = new BoothBackend(aSetMidWayThrough);
   await bothDecksPlayingWithTheNextPickArmed();
 });
 
@@ -188,9 +178,6 @@ describe("a deck panel in the middle of a set", () => {
         `Play Deck ${side}`,
         `Stop Deck ${side}`,
         `PFL Deck ${side}`,
-        `HPF Deck ${side}`,
-        `Reverb throw Deck ${side}`,
-        `Delay throw Deck ${side}`,
         "SYNC",
         `Play original mix on Deck ${side}`,
       ].map((name) => panel.getByRole("button", { name }));
@@ -201,7 +188,6 @@ describe("a deck panel in the middle of a set", () => {
       for (const headerControl of inHeader) expect(headerControl).toHaveClass("h-6");
       for (const cue of cues) expect(cue).toHaveClass("h-7");
     }
-    expect(screen.getByRole("button", { name: "Fire riser" })).toHaveClass("h-6");
   });
 
   it("shows no text under 11 px", async () => {
@@ -213,9 +199,6 @@ describe("a deck panel in the middle of a set", () => {
       "▶",
       "■",
       "PFL",
-      "HPF",
-      "REV",
-      "DLY",
       "Test Artist",
       `${SLOWER_THAN_LIVE_BPM}SYNC· 8A· E6`,
       "SYNC",
@@ -224,7 +207,6 @@ describe("a deck panel in the middle of a set", () => {
       "1 intro",
       sectionIcon.textContent,
       "—:—4:00",
-      "▲ Riser",
     ];
     expect(sized.map(({ shows }) => shows)).toEqual(expect.arrayContaining(everyKindOfTextOnADeck));
     expect(sized.filter(({ px }) => px < SMALLEST_TEXT_PX)).toEqual([]);

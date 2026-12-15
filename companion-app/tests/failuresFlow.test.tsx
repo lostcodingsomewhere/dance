@@ -19,7 +19,6 @@ import {
 } from "./failuresFlowBooth";
 
 const NO_DECK_COLUMNS = "no deck columns staged yet";
-const NO_REVERB_RETURN = "No 'Reverb' return track in Live.";
 const NO_ARMED_RECORDER =
   "Could not confirm an armed Recorder track — Live may capture nothing. Check Live is reachable, then retry.";
 const NO_VOCALS = "No vocals stem available for track 9";
@@ -104,18 +103,6 @@ const BOOTH_COMMANDS = [
     press: () => press("PFL Deck A"),
     sends: ["POST", "/ableton/pfl/a"],
     says: "Couldn't monitor Deck A in headphones",
-  },
-  {
-    command: "switching a deck's filter",
-    press: () => press("HPF Deck A"),
-    sends: ["POST", "/ableton/fx/filter/a"],
-    says: "Couldn't switch the filter on Deck A",
-  },
-  {
-    command: "firing the riser",
-    press: () => press("Fire riser"),
-    sends: ["POST", "/ableton/fx/riser"],
-    says: "Couldn't fire the riser",
   },
   {
     command: "changing the tempo",
@@ -215,7 +202,7 @@ describe("a Booth command that fails", () => {
       if (method !== "POST") return undefined;
       if (path.includes("/transport/fire-deck/")) return { ok: false, warning: NO_DECK_COLUMNS };
       if (path.includes("/ableton/pfl/")) return { ok: false, warning: NO_DECK_COLUMNS };
-      if (path.includes("/ableton/fx/reverb/")) return { ok: false, warning: NO_REVERB_RETURN };
+      if (path.includes("/transport/stop-deck/")) return { ok: false, warning: NO_DECK_COLUMNS };
       return undefined;
     };
     await booth.open();
@@ -229,9 +216,9 @@ describe("a Booth command that fails", () => {
       `Couldn't play Deck A: ${NO_DECK_COLUMNS}`,
     ]);
 
-    press("Reverb throw Deck A");
+    press("Stop Deck A");
     await expectWarningLines([
-      `Couldn't switch the reverb on Deck A: ${NO_REVERB_RETURN}`,
+      `Couldn't stop Deck A: ${NO_DECK_COLUMNS}`,
       `Couldn't monitor Deck B in headphones: ${NO_DECK_COLUMNS}`,
       `Couldn't play Deck A: ${NO_DECK_COLUMNS}`,
     ]);
@@ -289,9 +276,9 @@ describe("the warnings banner", () => {
     expect(await warnings()).toHaveTextContent("+2 more");
 
     press("PFL Deck B");
-    press("HPF Deck A");
+    press("÷2");
     await expectWarningLines([
-      `Couldn't switch the filter on Deck A: ${LIVE_IS_DOWN}`,
+      `Couldn't set the tempo: ${LIVE_IS_DOWN}`,
       `Couldn't monitor Deck B in headphones: ${LIVE_IS_DOWN}`,
       `Couldn't monitor Deck A in headphones: ${LIVE_IS_DOWN}`,
       failures[0],

@@ -36,6 +36,9 @@
     .sidebar-header .sub { font-size: 11px; color: #444; margin-top: 3px; }
 
     .progress-wrap { margin-top: 12px; }
+    .practice-link { display: block; margin-top: 14px; padding: 9px 11px; border: 1px solid #00b894; border-radius: 8px; color: #00b894; font-size: 12.5px; font-weight: 600; text-decoration: none; }
+    .practice-link:hover { background: rgba(0, 184, 148, 0.1); }
+    .practice-link span { display: block; margin-top: 3px; color: #777; font-size: 11px; font-weight: 400; }
     .progress-bar { height: 2px; background: #222; border-radius: 2px; }
     .progress-fill { height: 100%; background: #00b894; border-radius: 2px; transition: width 0.4s; }
     .progress-label { font-size: 10px; color: #444; margin-top: 5px; }
@@ -310,6 +313,7 @@
       <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
       <div class="progress-label" id="progress-label">0 of 0 lessons complete</div>
     </div>
+    <a class="practice-link" href="practice.html">Practice the moves →<span>12 short lessons on a pretend rig, then on the APC40</span></a>
   </div>
   <nav class="sidebar-nav" id="sidebar-nav"></nav>
 </aside>
@@ -584,8 +588,8 @@ It felt like a build, not a cut.</div>
 
         <h2>The Hardware</h2>
         <p><strong>Focusrite Scarlett 4i4</strong> — your audio interface. The Mac sends audio here via USB. The 4i4 has 4 outputs: outs 1/2 go to your Edifier speakers (master mix). Outs 3/4 go to your Bose headphones (cue bus — what you're auditioning before it hits the speakers). This is how pros preview tracks without the crowd hearing them.</p>
-        <p><strong>Akai APC40 mk2</strong> — your controller. Connected via USB. Ableton sees it automatically as a control surface. The main pad grid is <strong>8 columns × 5 rows</strong> — one column per stem deck. The 8 channel faders map 1:1 to the 8 stem decks, <strong>grouped by deck</strong>: fader 1 Drums A, 2 Bass A, 3 Vocals A, 4 Other A, 5 Drums B, 6 Bass B, 7 Vocals B, 8 Other B. So <strong>Deck A is faders 1 to 4</strong> and Deck B is faders 5 to 8, with the roles in the same order on both. The mix-reference tracks live beyond the default 8-strip view (use Bank-shift to reach them). Above each fader: a per-strip <span class="hl">A</span>/<span class="hl">B</span> button — already pre-assigned by our <code>.als</code> writer so Deck A tracks route to crossfader group A, Deck B to group B. The hardware crossfader sweeps between them. 8 channel knobs at the top do EQ / sends; the dedicated Cue Level knob in the master section sets your headphone volume.</p>
-        <p><strong>MacBook Pro M2 Pro</strong> — runs everything. Ableton Live 12.4 + the Dance backend + the companion app. All three running simultaneously.</p>
+        <p><strong>Akai APC40 mk2</strong> — your controller. Connected via USB. Ableton sees it automatically as a control surface. The main pad grid is <strong>8 columns × 5 rows</strong> — one column per stem deck. The 8 channel faders map 1:1 to the 8 stem decks, <strong>grouped by deck</strong>: fader 1 Drums A, 2 Bass A, 3 Vocals A, 4 Other A, 5 Drums B, 6 Bass B, 7 Vocals B, 8 Other B. So <strong>Deck A is faders 1 to 4</strong> and Deck B is faders 5 to 8, with the roles in the same order on both. The two full-song tracks sit to the right of them, outside the pads. Above each fader: a per-strip <span class="hl">A</span>/<span class="hl">B</span> button — already pre-assigned by our <code>.als</code> writer so Deck A tracks route to crossfader group A, Deck B to group B. The hardware crossfader sweeps between them. The 8 knobs along the top follow the Pan, Sends and User buttons beside them; in Sends mode, Send A feeds the Reverb return and Send B the Delay. Nothing on the rig is an EQ or a filter yet (Lesson 3.3 says where that stands). The Cue Level knob in the master section sets your headphone volume.</p>
+        <p><strong>Mac mini M4</strong> — runs everything. Ableton Live 12.4 + the Dance backend + the companion app. All three running simultaneously.</p>
 
         <h2>The Software Stack</h2>
         <div class="diagram">Companion App (browser, port 5173)
@@ -618,9 +622,9 @@ APC40 mk2</div>
             <li><strong>APC40:</strong> Ableton Preferences → Link/Tempo/MIDI → Control Surface: APC40 mkII, Input: APC40 mkII, Output: APC40 mkII.</li>
             <li><strong>Start the backend:</strong> In a terminal: <code>source .venv/bin/activate</code> then <code>uvicorn dance.api:create_app --factory --host 127.0.0.1 --port 8000</code></li>
             <li><strong>Start the companion app:</strong> In another terminal: <code>cd companion-app && npm run dev</code> → open <code>http://localhost:5173</code></li>
-            <li><strong>Open a .als file:</strong> Navigate to <code>~/Music/Dance/Sets/</code> and open any .als. Ableton loads 5 stem tracks per source track.</li>
+            <li><strong>Open a Set in Live:</strong> in the app's <strong>Set</strong> view, queue two songs in the Song column and press <strong>Open in Live</strong>. The app writes the plan as a Live Set and opens it in Live Standard: ten tracks, and one page of five pads for each pair of songs.</li>
           </ol>
-          <div class="note">If no .als files exist yet, run: <code>dance export-als --all</code> after the pipeline has processed at least one track to completion.</div>
+          <div class="note">From a terminal the same thing is <code>dance export-set</code>. If you open a Set file yourself, name the app: <code>open -a "Ableton Live 12 Standard" file.als</code>. A double-click can launch Live Lite, which is too old for it.</div>
         </div>
 
         <div class="win-block">
@@ -743,8 +747,9 @@ Step 5: Now fully on Track B</div>
         <p>You can also use a filter on an incoming track — bring Track B in with a filter (it sounds tentative, exploratory), then sweep the filter out to reveal the full sound (this is the moment of commitment).</p>
 
         <h2>On Your Rig</h2>
-        <p>In Ableton, add an <strong>Auto Filter</strong> or <strong>EQ Eight</strong> device to any stem channel. Map its frequency cutoff to a knob on the APC40. Now you have a physical sweep. One hand on the knob, the other on a fader or firing pads.</p>
-        <p>Even without a mapped knob, you can draw filter automation in Ableton's clip envelopes — but the physical knob is what makes it feel live.</p>
+        <p><strong>This move is not on the rig yet.</strong> The Set the app writes has no filter or EQ on any stem, and the app has no filter button (the HPF button it once had could never switch on, and was removed). Putting a filter on every stem, with a knob under your hand, is planned in <code>docs/proposals/apc40-practice-and-rig-gaps.md</code>.</p>
+        <p>Until then you can drop an <strong>Auto Filter</strong> on a stem track by hand in Live. It lasts until the next <strong>Open in Live</strong>, which writes a fresh Set. Akai's guide says the eight Device Control knobs on the right of the APC40 follow the device on the selected track; that has not been tried on this rig.</p>
+        <p>What the rig does have is the fader. With stems, taking the bass fader down removes the bassline the way a low cut would on a full track, and the kick stays, because it lives in the drums stem. Lesson 6.5 builds on that.</p>
 
         <h2>When to Use It</h2>
         <p>Sweeps work best as <strong>transition glue</strong>. If a transition feels like two things happening without a reason, add a filter sweep over the handoff and suddenly it sounds purposeful. It's a frame, not the picture.</p>
@@ -827,34 +832,40 @@ Total: ~2 minutes for a full stem-by-stem crossfade</div>
         </div>
         <div class="expert-take"><p>Before anything else: get sound out of the speakers. Everything complicated comes later. Right now, fire a clip and hear it. That's lesson one.</p></div>
 
-        <h2>Open Your First .als</h2>
-        <p>Navigate to <code>~/Music/Dance/Sets/</code>. Open any .als file. Ableton launches with <strong>10 audio tracks</strong> already set up: 8 stem decks (4 stems × A/B sides) plus 2 mix-reference tracks (one per deck). The first four tracks are Deck A's stems (<code>Deck Drums A</code>, <code>Deck Bass A</code>, <code>Deck Vocals A</code>, <code>Deck Other A</code>), the next four are Deck B's in the same order, and <code>Deck Mix A</code> and <code>Deck Mix B</code> are at the end. The mix tracks are muted by default — they're a safety net, not an active layer.</p>
-        <p>This is the <strong>Session View</strong>. It's a grid of loops. Unlike Arrangement View (the linear timeline), Session View lets you fire any clip at any time. This is your performance surface.</p>
+        <h2>Open a Set</h2>
+        <p>In the app's <strong>Set</strong> view, queue two songs in the Song column and press <strong>Open in Live</strong>. Live opens with <strong>10 audio tracks</strong>: Deck A's four stems (<code>Deck Drums A</code>, <code>Deck Bass A</code>, <code>Deck Vocals A</code>, <code>Deck Other A</code>), Deck B's four in the same order, then <code>Deck Mix A</code> and <code>Deck Mix B</code>. The mix tracks hold each whole song with its clips switched off: a reference, not a layer.</p>
+        <p>This is the <strong>Session View</strong>: a grid of clips you can start at any time, unlike the Arrangement View's timeline. The first song you queued is Deck A, the second is Deck B, and together they are <strong>page 1</strong>: five rows. Each row is a place in the song: the intro, the first build-up, the loudest drop, the breakdown after it, and the last drop.</p>
 
         <h2>Fire Your First Clip</h2>
         <div class="step-block">
           <div class="step-title">Make Sound Now</div>
           <ol>
-            <li>In Ableton's Session View, look at the first row of clips. Your A-side stem tracks (<code>Deck Drums A</code>, <code>Deck Bass A</code>, etc.) have audio clips loaded; the B-side tracks are empty — they're waiting for an incoming song.</li>
-            <li>Click the <strong>launch button</strong> on the clip in <code>Deck Drums A</code> (leftmost stem track).</li>
-            <li>You should hear the drum stem playing. If not, check: is the master volume up? Is the Scarlett selected as output device in Ableton?</li>
-            <li>Now click the Bass A clip in the same row. Both drums and bass should be playing together.</li>
-            <li>Press the <strong>Stop All Clips</strong> button (the square at the bottom of each track's clip slots, or the "Stop" button in the transport bar).</li>
+            <li>Press the pad in column 1, row 3: Deck A's drums at the drop. If Live is already playing, nothing happens until the next bar line, and then the drums start. Every pad waits for the bar.</li>
+            <li>No sound? Check the master volume, that Live's output is the Scarlett, and that the crossfader is not hard over on B.</li>
+            <li>Press column 2, row 3. The bass joins on the next bar.</li>
+            <li>Press the <strong>Scene Launch</strong> button at the right end of row 3. It starts the whole row: both decks, all eight stems.</li>
+            <li>Press the <strong>Clip Stop</strong> button under column 1. The drums stop on the next bar. <strong>Stop All Clips</strong>, at the right end of that row of buttons, stops everything.</li>
           </ol>
-          <div class="note">A-side tracks are pre-populated by <code>dance export-als</code>. B-side tracks ship empty because they're reserved for the <em>next</em> song you'll transition into. The crossfader's at center by default — both sides audible — so just firing A-side clips is enough to hear sound right now.</div>
+          <div class="note">Pressing a pad that is already playing starts that clip again from its cue. It does not stop it. To stop a column, use its Clip Stop button.</div>
         </div>
 
         <h2>The APC40 Grid</h2>
-        <p>The APC40's 8-column × 5-row pad grid mirrors the 8 stem decks, grouped by deck: columns 1 to 4 = Deck A's Drums, Bass, Vocals, Other, and columns 5 to 8 = Deck B's in the same order. Each row = one scene. The two mix-reference tracks live just beyond the default 8-strip view; bank-shift to reach them. Above each fader you'll see <span class="hl">A</span>/<span class="hl">B</span> crossfader-group buttons — already lit per-side because our <code>.als</code> writer baked in the assignments.</p>
-        <p>Pads glow amber when a clip is loaded, green when playing, off when empty. Press a pad = fire that clip. Press a lit pad again = stop. Try firing from the APC40 instead of the mouse: row 1, column 1 (Deck A drums). Then row 1, column 5 (Deck B drums — empty unless you've loaded a second song). The physical grid is your instrument.</p>
+        <p>The 8 × 5 pads are the two decks side by side: columns 1 to 4 are Deck A's Drums, Bass, Vocals, Other, and columns 5 to 8 are Deck B's in the same order. The two mix tracks sit to the right of the pads' window. The <span class="hl">A</span>/<span class="hl">B</span> buttons above the faders are already set by the Set: Deck A's tracks on A, Deck B's on B.</p>
+        <p>A pad shows its clip's colour while the clip is loaded and stopped, blinks green while it waits for the bar, and pulses green while it plays. An empty slot is dark. The Set colours each pad by section: violet for the intro, yellow for the build-up, red for a drop, blue for the breakdown, and a darker shade where that stem has nothing to play for the first eight bars. That comes from Live's own APC40 script and the colour numbers the Set writer uses. Nobody has looked at it on the hardware yet, so treat your first look as the check.</p>
+        <p>Drums, bass and melody pads loop their section. Vocal pads play on through the song.</p>
 
-        <h2>Set Your Tempo</h2>
-        <p>Look at the top of the Ableton window. You'll see a tempo field (e.g., 128.00 BPM). Your .als file was generated with the detected BPM from your first track. All clips in the project are warped to this tempo. If you fire a clip from a different source track, it still plays in time — Ableton stretches it to match.</p>
+        <h2>Pages</h2>
+        <p>Songs 1 and 2 of your plan are page 1. Songs 3 and 4 are page 2, five rows further down. The arrow buttons move the pads' window one row at a time. With the <strong>Bank</strong> button on, the down arrow moves five rows, which is one page. Holding <strong>Shift</strong> turns the pads into a map of the whole Set. (From Akai's guide and Live's script; not yet tried on this rig.)</p>
+
+        <h2>Tempo</h2>
+        <p>The Set's tempo is the first song's. Every clip is warped to it, so a clip from another song still plays in time.</p>
+
+        <div class="callout"><strong>Practise this first without the rig:</strong> <a href="practice.html#make-sound" style="color:#00b894">Practice, lesson 1</a> is the same moves on a pretend rig in the browser.</div>
 
         <div class="win-block">
           <div class="win-label">You Got It When</div>
           <ul>
-            <li>You can fire and stop clips from both the mouse and the APC40</li>
+            <li>You can start a pad, a whole row and stop a column from the APC40 without looking at the screen</li>
             <li>You hear audio through the Edifiers when clips are playing</li>
             <li>You can see the tempo in Ableton and understand all clips sync to it</li>
           </ul>
@@ -878,8 +889,8 @@ Total: ~2 minutes for a full stem-by-stem crossfade</div>
         <div class="step-block">
           <div class="step-title">Fader Practice (5 minutes)</div>
           <ol>
-            <li>Load a song onto Deck A (use the ⤒A button on a SONG rec card in the companion app). All four A-side stem cells fill on row 1.</li>
-            <li>With the crossfader at the center or pulled left, fire row 1 from the APC40. Deck A's drums + bass + vocals + other are all playing.</li>
+            <li>Open a Set with a song on Deck A (Lesson 4.1), or load one from the Booth with the ⤒A button on a SONG card: its four stems land on the page in front of you, five pads each.</li>
+            <li>With the crossfader in the centre or pulled left, press Deck A's four pads on the drop row (row 3). Drums, bass, vocals and melody are all playing.</li>
             <li>Slowly pull <strong>fader 3</strong> (Deck A vocals) down to 0. Listen. The track becomes instrumental.</li>
             <li>Slowly bring it back up. Listen to the vocal re-enter.</li>
             <li>Now try <strong>fader 1</strong> (Deck A drums): pull it down gradually. At 0%, just bass + vocals + other. Interesting texture.</li>
@@ -892,15 +903,15 @@ Total: ~2 minutes for a full stem-by-stem crossfade</div>
         <div class="step-block">
           <div class="step-title">Bass Swap Across Decks — Step by Step</div>
           <ol>
-            <li>Deck A is playing (row 1 fired, crossfader at center or left). Drums + bass audible.</li>
-            <li>In the companion app, find a second SONG rec and click <strong>⤒B</strong> to load it onto Deck B. All four B-side stem cells fill on a fresh row.</li>
+            <li>Deck A is playing its drop row, crossfader at center or left. Drums + bass audible.</li>
+            <li>In the companion app, find a second SONG rec and click <strong>⤒B</strong> to load it onto Deck B. Its four stems fill columns 5 to 8 of the same page, five pads each.</li>
             <li>Push the crossfader slightly toward B (~25% travel) so a hint of Deck B will bleed in once you fire its clips.</li>
-            <li>Fire <strong>Deck B's drums</strong> (APC40 row 1, column 5). Both drum stems now play together — layered groove. They lock to the same tempo because every clip is warped to master BPM.</li>
+            <li>Fire <strong>Deck B's drums</strong> (column 5, on the drop row). Both drum stems now play together — layered groove. They lock to the same tempo because every clip is warped to master BPM.</li>
             <li>Listen to the interplay for 8 bars. Watch the BPM-Δ chip in the master strip — if it's red (&gt;4 BPM gap) consider hitting <strong>SYNC</strong> on Deck B first.</li>
             <li>At the next phrase boundary (bar 1 of a new phrase):
               <ul>
-                <li>Lower <strong>fader 2</strong> (Deck A bass) to 0 — or stop the Deck A bass cell with the APC pad</li>
-                <li>Immediately fire <strong>Deck B's bass</strong> (column 6)</li>
+                <li>Lower <strong>fader 2</strong> (Deck A bass) to 0, or press the Clip Stop button under column 2</li>
+                <li>Fire <strong>Deck B's bass</strong> (column 6). Pressed in the last bar of the phrase, it lands on the one</li>
               </ul>
               That's the bass swap. The bass identity changed across decks. Clean.
             </li>
@@ -949,7 +960,7 @@ Total: ~2 minutes for a full stem-by-stem crossfade</div>
           <li><strong>▶ / ⏸</strong> — play / pause Live's master transport (turns green when playing)</li>
           <li><strong>■</strong> — stop master transport (halts the master clock)</li>
           <li><strong>⚠</strong> — <em>panic</em>: stops every firing clip across both decks but lets the transport keep running. Two-click "arm + fire" gesture so it can't be hit accidentally mid-set. Use when something's gone weird and you need silence on the next bar.</li>
-          <li><strong>●</strong> — record toggle. Click to start; the icon flips to a square with an elapsed <code>mm:ss</code> counter. Click again to stop. Captures into Live's session record (you can later render via Arrangement view — see Lesson 6.3).</li>
+          <li><strong>●</strong> — record toggle. Click to start; the icon flips to a square with an elapsed <code>mm:ss</code> counter. Click again to stop. It makes sure Live has an armed track named <code>Recorder</code> that listens to the master output, then starts Live's Arrangement recording, so the take is one audio clip on that track (Lesson 6.3).</li>
         </ul>
         <p>When both decks have anchors and disagree, a <strong>Δ BPM chip</strong> appears next to the tempo (amber for small gaps, rose for &gt;4 BPM — a hint to hit SYNC before transitioning).</p>
 
@@ -958,11 +969,7 @@ Total: ~2 minutes for a full stem-by-stem crossfade</div>
         <ul>
           <li>Deck identity header — <strong>DECK A</strong> or <strong>DECK B</strong>, plus the anchored track's title / artist / BPM / key / energy</li>
           <li>Per-deck transport: <strong>▶</strong> fires that deck's anchored scene, <strong>■</strong> halts every clip on that side, <strong>PFL</strong> toggle routes that deck to your headphones</li>
-          <li>Per-deck FX (covered in detail in lessons 6.4 + 6.5, enabled after the Live author step):
-            <strong>HPF</strong> = parallel high-pass filter (click = snap on/off; <em>shift-click</em> = 4-bar smooth sweep),
-            <strong>REV</strong> = reverb throw,
-            <strong>DLY</strong> = delay throw.
-            Greyed-out with a runbook tooltip when the matching return tracks aren't authored yet.</li>
+          <li>No effect buttons. The HPF, REV, DLY and Riser buttons were removed: they looked for tracks the Set does not have, so they could never switch on. Reverb and delay are on the APC40's Sends knobs (lesson 6.4).</li>
           <li><strong>SYNC</strong> button when the deck's source BPM differs from master — one click snaps master tempo to match</li>
           <li>A big stacked-stem waveform of what's anchored, with section bands + cue tick markers. <strong>Hover any marker</strong> for a styled tooltip popover (e.g. <em>"Cue · 1:23"</em>, <em>"Drop"</em>). <strong>Click a marker</strong> to seek straight to that point. <strong>Click anywhere else on the waveform</strong> to snap-seek to the nearest section start within tolerance (~8% of duration) — so even imprecise clicks land on a meaningful boundary. The playhead scrolls in real time as Live plays.</li>
         </ul>
@@ -986,7 +993,7 @@ Total: ~2 minutes for a full stem-by-stem crossfade</div>
         <div class="step-block">
           <div class="step-title">Explore the Booth View</div>
           <ol>
-            <li>Open the companion app with the backend running and an .als file open in Ableton.</li>
+            <li>Open the companion app with the backend running and a Set open in Live.</li>
             <li>Load a song to Deck A from any rec card's ⤒A button.</li>
             <li>Watch Deck A's waveform header populate with the track's metadata and stacked waveform.</li>
             <li>Fire the row from the APC40 — the deck's ▶ live badge lights up and the playhead starts scrolling.</li>
@@ -1128,7 +1135,7 @@ Total: ~2 minutes for a full stem-by-stem crossfade</div>
         <div class="expert-take"><p>Your first real transition will be rough. Do it anyway. The gap between "knowing the theory" and "having muscle memory" only closes through repetition. Rough is fine. Do it ten times.</p></div>
 
         <h2>The Simplest Possible Transition</h2>
-        <p>Pick two tracks from your library. Load track A's drums + bass into Ableton (row 1). Load track B's drums into the same .als (row 2, if it's there, or create a new .als that includes both tracks). Let's execute a clean drums-first transition.</p>
+        <p>Queue two songs next to each other in the Set view and press <strong>Open in Live</strong>. They share page 1: the first is Deck A (columns 1 to 4), the second is Deck B (columns 5 to 8). Stay on one row, the drop, for the whole exercise. Let's execute a clean drums-first transition.</p>
 
         <div class="step-block">
           <div class="step-title">Drums-First Transition — Do It Now</div>
@@ -1136,11 +1143,11 @@ Total: ~2 minutes for a full stem-by-stem crossfade</div>
             <li><strong>Get on phrase:</strong> Fire Track A's drums + bass. Start counting bars. Find the next phrase boundary (bar 1 after 8 bars of counting).</li>
             <li><strong>Fire Track B drums</strong> on that phrase boundary. Both drum stems now play together. Don't panic — this is intentional. Feel how the two grooves interact.</li>
             <li><strong>Listen for 8 bars.</strong> Let it breathe. Don't rush the next move.</li>
-            <li><strong>Bass swap:</strong> On the next phrase boundary, cut Track A bass and fire Track B bass simultaneously. This is the identity-change moment.</li>
+            <li><strong>Bass swap:</strong> In the last bar before the next phrase, press Clip Stop under Deck A's bass and the pad for Deck B's bass. Both wait for the bar line, so they change together. This is the identity-change moment.</li>
             <li><strong>Cut Track A drums</strong> over the next 4 bars (fade them out slowly or cut on the phrase boundary).</li>
             <li>You're on Track B. The transition is done.</li>
           </ol>
-          <div class="note">The whole transition should take 16–32 bars. About 30–60 seconds at 128 BPM.</div>
+          <div class="note">The whole transition should take 16–32 bars. About 30–60 seconds at 128 BPM. <a href="practice.html#add-a-deck" style="color:#00b894">Practice, lessons 5 and 6</a> are this move with a clock and a referee.</div>
         </div>
 
         <h2>What to Listen For</h2>
@@ -1175,12 +1182,12 @@ Total: ~2 minutes for a full stem-by-stem crossfade</div>
         </div>
         <div class="expert-take"><p>Once you're comfortable swapping between two tracks, the next frontier is running stems from different tracks simultaneously as a deliberate texture — not as a mistake but as a tool.</p></div>
 
-        <h2>Cross-Source = Playing Multiple Rows at Once</h2>
-        <p>Nothing in Ableton prevents you from playing clips from row 1 and row 2 simultaneously on different columns. You can have:</p>
+        <h2>Cross-Source = Columns From Both Decks</h2>
+        <p>Each column plays one clip at a time, and nothing says the eight columns have to come from one song. With two songs on a page you can have:</p>
         <ul>
-          <li>Row 1 drums + Row 2 bass = Track A's groove with Track B's bassline</li>
-          <li>Row 1 drums + Row 1 bass + Row 2 vocals = Track A's groove with Track B's vocals laid over it</li>
-          <li>Row 2 drums + Row 3 bass = an entirely custom combo no producer ever intended</li>
+          <li>Deck A drums + Deck B bass = Song A's groove with Song B's bassline</li>
+          <li>Deck A drums + Deck A bass + Deck B vocals = Song A's groove with Song B's vocal laid over it</li>
+          <li>Deck B drums at the drop + Deck A melody at its breakdown = a combination no producer ever intended</li>
         </ul>
         <p>Some combos sound great. Some sound awful. The ones that work tend to be: <strong>harmonically compatible + similar BPM source material + complementary energy levels</strong>.</p>
 
@@ -1191,9 +1198,9 @@ Total: ~2 minutes for a full stem-by-stem crossfade</div>
         <div class="step-block">
           <div class="step-title">Build 3 Cross-Source Combos</div>
           <ol>
-            <li>Fire row 1 drums + row 2 bass. Listen. Does it work? Check the companion app — are these tracks Camelot-compatible?</li>
-            <li>Fire row 2 drums + row 1 bass. Swap. Different feel? Which do you prefer?</li>
-            <li>Now try: row 1 drums + row 1 bass + row 2 vocals. Keep a vocal from one track over the groove of another.</li>
+            <li>Fire Deck A's drums and Deck B's bass (columns 1 and 6). Listen. Does it work? Check the companion app — are these tracks Camelot-compatible?</li>
+            <li>Fire Deck B's drums and Deck A's bass (columns 5 and 2). Swap. Different feel? Which do you prefer?</li>
+            <li>Now try: Deck A's drums and bass with Deck B's vocal (columns 1, 2 and 7). Keep a vocal from one track over the groove of another.</li>
             <li>For each combo: rate it 1–5. Keep note of which combinations sounded good in your library — these become your "go-to combos."</li>
           </ol>
           <div class="note">Bad combos often happen for harmonic reasons — the tracks are in conflicting keys. Before blaming your taste, check the Camelot positions in the companion app.</div>
@@ -1206,7 +1213,7 @@ Total: ~2 minutes for a full stem-by-stem crossfade</div>
         <p>The vocal equivalent of the bassline rule: <strong>one lead topline at a time</strong>. Two lead vocals fight for the same attention the same way two basslines fight for the same low end — the listener can't follow either, and it reads as a mistake, not a mashup. A mashup vocal layered over a <em>hook</em> or a chant works (the hook is a texture, not a lead). Two full lead vocals trying to carry the song at once never works. If you bring in Track B's vocal, mute Track A's first.</p>
 
         <h2>Anchor Is Home</h2>
-        <p>All this stem-juggling can make you forget the simplest, most reliable move: fire a whole row and play the original song. That's the <strong>anchor</strong> — and for a beginner it should be your default, not your fallback. Most of the time you're anchored on a real song; a single-stem swap is an <em>excursion</em> you take and then return from. Full 8-column free-improv — pulling stems from four different tracks at once — is the advanced mode. Earn it. When in doubt, re-fire the row and let the anchor carry you while you decide your next move.</p>
+        <p>All this stem-juggling can make you forget the simplest, most reliable move: put all four stems of one deck on the same row and play the original song. That's the <strong>anchor</strong> — and for a beginner it should be your default, not your fallback. Most of the time you're anchored on a real song; a single-stem swap is an <em>excursion</em> you take and then return from. Full 8-column free-improv — pulling stems from four different tracks at once — is the advanced mode. Earn it. When in doubt, go back to one deck's four pads on one row and let the anchor carry you while you decide your next move.</p>
 
         <div class="win-block">
           <div class="win-label">You Got It When</div>
@@ -1214,7 +1221,7 @@ Total: ~2 minutes for a full stem-by-stem crossfade</div>
             <li>You've run at least 3 different cross-source combos and can describe which worked and why</li>
             <li>You've experienced a "mashup moment" — a vocal from one track over another's groove</li>
             <li>You've used the Camelot positions to explain why a combo sounded bad</li>
-            <li>You know both clash rules: one bassline, one lead vocal — and you treat the anchor (a whole row) as home base</li>
+            <li>You know both clash rules: one bassline, one lead vocal — and you treat the anchor (one deck, one row) as home base</li>
           </ul>
         </div>
       `},
@@ -1228,18 +1235,18 @@ Total: ~2 minutes for a full stem-by-stem crossfade</div>
         </div>
         <div class="expert-take"><p>Recording yourself is uncomfortable. Listen back anyway. Every mistake you catch on playback is a mistake you won't repeat. This is how all DJs improve — not from playing more sets, but from listening to the ones they already played.</p></div>
 
-        <h2>How to Record in Ableton</h2>
+        <h2>How to Record</h2>
         <div class="step-block">
           <div class="step-title">Record Your First Mix Session</div>
           <ol>
-            <li>In Ableton, go to <strong>Arrangement View</strong> (Tab key or View menu). You'll see your tracks with a horizontal timeline.</li>
-            <li>Click the <strong>Record</strong> button in the transport bar (circle). It will arm recording.</li>
-            <li>Switch back to <strong>Session View</strong> (Tab key). Ableton is now recording everything you fire into the Arrangement.</li>
-            <li>Do a 10-minute mix session: start from track 1, execute 2–3 transitions. Play freely.</li>
-            <li>Press Stop. Go back to Arrangement View — you'll see your session captured as clips on a timeline.</li>
-            <li>File → Export Audio/Video → render to an MP3 or WAV. Save it somewhere.</li>
+            <li>In the Booth, click <strong>●</strong> in the top strip. The app adds a track named <code>Recorder</code> to the Set, points it at the master output, arms it, and starts Live's Arrangement recording. That also starts Live playing. The button shows a running clock. If the app shows a warning instead, nothing is being recorded.</li>
+            <li>Do a 10-minute session: 2 or 3 transitions. Play freely.</li>
+            <li>Click the button again to stop.</li>
+            <li>In Live, press Tab for the <strong>Arrangement View</strong>. The take is one long audio clip on the <code>Recorder</code> track.</li>
+            <li>File → Export Audio/Video renders it to a WAV or MP3 you can send to someone.</li>
+            <li>Before you press <strong>Open in Live</strong> again, save the Set under another name outside <code>~/Music/Dance/Sets/</code>. The app writes its Sets there.</li>
           </ol>
-          <div class="note">Even recording just 5 minutes is enough. The goal is to listen back to yourself as an audience member, not to capture a perfect set.</div>
+          <div class="note">The record button has been checked by reading Live's settings back, not by listening to a take. Record 30 seconds and play it back before you trust it with a session. Even 5 minutes is enough: the goal is to hear yourself as an audience member, not to capture a perfect set.</div>
         </div>
 
         <h2>How to Listen Back</h2>
@@ -1259,155 +1266,84 @@ Total: ~2 minutes for a full stem-by-stem crossfade</div>
         </div>
       `},
 
-      { id:"6.4", title:"FX — Filter Sweeps + Risers", duration:"15 min", tag:"hands-on", html:`
-        <h1>FX — Filter Sweeps + Risers</h1>
+      { id:"6.4", title:"FX — Reverb and Delay Throws", duration:"10 min", tag:"hands-on", html:`
+        <h1>FX — Reverb and Delay Throws</h1>
         <div class="meta">
           <span class="meta-item">Lesson 6.4</span>
-          <span class="meta-item">~15 min</span>
+          <span class="meta-item">~10 min</span>
           <span class="tag tag-hands-on">Hands-On</span>
         </div>
-        <div class="expert-take"><p>Two FX moves cover 90% of pro transitions: an HPF (high-pass filter) to thin out the outgoing deck, and a riser to hype the drop on the incoming deck. Add them and your transitions go from "competent" to "this DJ has been doing this for years."</p></div>
+        <div class="expert-take"><p>An effect is punctuation. One throw at the end of a phrase says more than an effect on every transition.</p></div>
 
-        <h2>Why These Two FX</h2>
-        <p>Watch any pro DJ for an hour and count their effects. You'll see filter sweeps and risers every transition. Reverb throws, delay throws, beat repeaters — those are accents (occasional, attention-grabbing). The HPF + riser combo is the workhorse — used routinely to make every blend land cleanly.</p>
+        <h2>What the Set Has</h2>
+        <p>Every Set the app writes has two return tracks: return A with a <strong>Reverb</strong> on it and return B with a <strong>Delay</strong>. Each stem track has a send to each, turned all the way down. Turn a send up and that stem also plays through the effect.</p>
+
+        <h2>From the APC40</h2>
+        <div class="step-block">
+          <div class="step-title">Find the Sends</div>
+          <ol>
+            <li>Press <strong>Sends</strong>, beside the row of 8 knobs along the top. The knobs are now Send A (Reverb), one for each stem column.</li>
+            <li>Hold <strong>Sends</strong> and press the second Track Select button: the knobs become Send B (Delay). Hold Sends and press the first to go back.</li>
+            <li>Press <strong>Pan</strong> to give the knobs back to panning.</li>
+          </ol>
+          <div class="note">From Akai's user guide. Not yet tried on this rig: the first time, check that turning knob 3 with Deck A's vocal playing makes the vocal ring.</div>
+        </div>
+
+        <h2>The Throw</h2>
+        <p>In the last bar of a phrase, turn the vocal's send up, then press its Clip Stop. The vocal ends on the bar line and its tail rings on in the effect over whatever comes next. Turn the send back down before the next vocal starts.</p>
+
+        <h2>What Does Not Work Yet</h2>
         <ul>
-          <li><strong>HPF (high-pass filter)</strong> — cuts the lows on the outgoing deck. Without it, the bass clash between Deck A and Deck B as you crossfade sounds muddy and disorganized. HPF removes that muddy overlap.</li>
-          <li><strong>Riser</strong> — a 4-bar build-up sample (white noise sweep, drum roll, reverse cymbal) that plays just before the drop, telegraphing to the audience that something big is about to happen.</li>
+          <li><strong>Effect buttons in the app.</strong> There are none. The Booth used to draw HPF, REV, DLY and Riser buttons for a Set that had tracks named Filter, Reverb, Delay and Riser. No Set the app writes has them, so the buttons never appeared, and they were removed. The knobs above are the way.</li>
+          <li><strong>A filter sweep.</strong> An earlier version of this lesson had you build a Filter return by hand. Don't: a filter on a send adds a thin copy on top of the full sound, and cannot take the lows away. A real filter sits on the stem's own track. The plan is in <code>docs/proposals/apc40-practice-and-rig-gaps.md</code>.</li>
         </ul>
-
-        <h2>One-Time Setup (Live Author Step)</h2>
-        <p>Before the HPF and ▲ Riser buttons in the app become active, you need to add a Filter return and a Riser clip to your <code>.als</code> template. This is a 5–10 minute one-time setup in Live — follow <code>docs/proposals/fx-phase-1-runbook.md</code> in the repo for step-by-step instructions.</p>
-        <p>The short version:</p>
-        <ol>
-          <li>In Live, right-click any track header → Create Return Track. Rename to <code>Filter</code> (exact). Drop an Auto Filter on it (Hi-Pass 12 dB, ~400 Hz, resonance 0.30).</li>
-          <li>Create an Audio Track called <code>FX</code>. On a scene below your normal-set scenes, drop a riser sample. Rename the clip to <code>Riser</code>. Set Warp ON, Loop OFF, Launch Mode = Trigger, Quantization = 1 Bar.</li>
-          <li>Save the <code>.als</code>, then re-extract <code>blank_live12.xml</code> from it so future <code>dance export-als</code> calls include the new structure.</li>
-          <li>In the companion app, click <strong>↻ RESYNC</strong> in the master header.</li>
-          <li>The HPF buttons in each deck header + the ▲ Riser button between the decks should now enable.</li>
-        </ol>
-
-        <h2>Filter Sweep: The Bass-Free Transition</h2>
-        <div class="step-block">
-          <div class="step-title">HPF + Crossfade — Step by Step</div>
-          <ol>
-            <li>Load a song to Deck A (▶/⤒A on a SONG rec card). Fire it. Crossfader at A (full left).</li>
-            <li>Load a different song to Deck B (⤒B). Don't fire yet.</li>
-            <li>At a phrase boundary 16 bars before your intended transition: click <strong>HPF</strong> on Deck A. The button turns rose-pink. Live's Send-A on each of Deck A's 5 tracks jumps to 100% — all 4 stems + the mix reference are now routing through the filter.</li>
-            <li>You'll hear Deck A audibly thin out — the low end vanishes, leaving the highs (hats, vocals, leads). It's not silent, just bass-free. Perfect for blending with Deck B.</li>
-            <li>Fire Deck B's anchor scene (its ▶ button or APC40 scene-launch row).</li>
-            <li>Slide the crossfader from A to B over 8 bars. Because A has no bass, the two basses don't clash. Deck B's bass slots in cleanly underneath.</li>
-            <li>When the crossfader's at B (full right), click HPF on Deck A again to toggle off. Sends snap back to 0. Deck A is now full-range again — but it's also faded out by the crossfader, so silent on master.</li>
-          </ol>
-          <div class="note">The HPF doesn't disconnect Deck A — A is still playing, just routed through the filter parallel to its dry signal. If you want to make A fully silent before toggling HPF off, fade Deck A's faders to 0 first, or use ■ on the deck header to halt all of A's clips.</div>
-        </div>
-
-        <h2>Riser: Heralding the Drop</h2>
-        <div class="step-block">
-          <div class="step-title">Drop on Bar 1</div>
-          <ol>
-            <li>Mid-transition (HPF active on Deck A, crossfader half-way to B): identify when Deck B's anchored track is about to hit its drop. Look at the <em>section bands</em> on Deck B's waveform — the rose-red band is the Drop section.</li>
-            <li>4 bars before Deck B's drop, click <strong>▲ Riser</strong> (centered above the two decks).</li>
-            <li>The riser fires on the next bar boundary (1-Bar quantization). It builds for 4 bars. As it peaks, Deck B's drop lands.</li>
-            <li>Slam the crossfader fully to B at the bar of the drop. Audience feels: build-up → impact → energy.</li>
-          </ol>
-          <div class="note">If the riser feels too obvious, try firing it 8 bars out instead of 4 — it'll be more atmospheric build, less obvious "here comes the drop" telegraphing.</div>
-        </div>
-
-        <h2>The Combined Transition (Pro Move)</h2>
-        <p>The fully-loaded transition uses both FX together:</p>
-        <div class="diagram">Bar -16: Click HPF on Deck A. Bass starts thinning.
-Bar -8:  Fire Deck B's scene. Both decks playing, A still filtered.
-Bar -4:  Click ▲ Riser. Build starts on next bar.
-Bar  0:  Riser peaks. Slam crossfader to B. Deck B's drop lands.
-Bar +1:  Click HPF off on Deck A (it's silent now anyway, just housekeeping).</div>
-        <p>That's the canonical 16-bar transition every pro DJ does. With the buttons in our app it's three clicks plus a crossfader move — instead of the manual filter-twiddling + cue-firing of a traditional rig.</p>
-
-        <h2>When NOT to Use FX</h2>
-        <p>Risers everywhere = the audience tunes them out. Use FX selectively — 2 risers per hour is plenty. The HPF you can use on every transition (it's structural, not flashy). Save the riser for moments where the energy actually warrants a build-up.</p>
 
         <div class="win-block">
           <div class="win-label">You Got It When</div>
           <ul>
-            <li>You've completed the Live author setup and both HPF + ▲ Riser buttons are active in the app</li>
-            <li>You can hear the audible difference HPF makes on a deck (less low end, full mids/highs)</li>
-            <li>You've done at least one transition using HPF on the outgoing deck</li>
-            <li>You've fired the Riser at least once and felt it land on a downbeat (1-bar quantization)</li>
-            <li>You can describe when NOT to use FX (over-use kills their impact)</li>
+            <li>You can switch the top knobs between Pan, Send A and Send B without looking</li>
+            <li>You have thrown one vocal into the reverb at the end of a phrase and heard the tail</li>
+            <li>You turned the send back down afterwards</li>
           </ul>
         </div>
       `},
 
-      { id:"6.5", title:"FX Phase 2/3 — Throws + Sweeps", duration:"12 min", tag:"hands-on", html:`
-        <h1>FX Phase 2/3 — Reverb / Delay Throws + Filter Sweeps</h1>
+      { id:"6.5", title:"Tension Without a Filter", duration:"10 min", tag:"hands-on", html:`
+        <h1>Tension Without a Filter</h1>
         <div class="meta">
           <span class="meta-item">Lesson 6.5</span>
-          <span class="meta-item">~12 min</span>
+          <span class="meta-item">~10 min</span>
           <span class="tag tag-hands-on">Hands-On</span>
         </div>
-        <div class="expert-take"><p>HPF + Riser is the everyday rotation. Reverb throws, delay throws, and analog-style filter sweeps are the <em>accents</em> — sparingly used moves that make a transition memorable. Once you've internalized Phase 1, layering these in is the difference between "I can DJ" and "I have a voice."</p></div>
+        <div class="expert-take"><p>A filter sweep is one way to build tension and let it go. Stems give you three others that need no effect at all, and they are already under your fingers.</p></div>
 
-        <h2>Reverb Throw — The Drama</h2>
-        <p>A reverb throw takes the tail of the outgoing deck and stretches it into ambient texture. Hit at the right moment — last word of a vocal, last hit of a fill — it sounds intentional and confident.</p>
+        <h2>1. Take the Floor Away</h2>
+        <p>For the last eight bars of a phrase, stop the drums and the bass: Clip Stop under both, pressed in the bar before. The melody and the vocal hang in the air. In the eighth bar, press both pads on the drop row again. They land on the one of the next phrase. That is a breakdown the producer never wrote.</p>
 
-        <h3>Setup</h3>
-        <p>Add a return track to the <code>.als</code> template named exactly <code>Reverb</code>. Drop a Reverb device with Hall or Plate preset, decay ~6s, dry/wet 100%. Re-extract the template. Full steps in <code>docs/proposals/fx-phase-1-runbook.md</code> (Phase 2 section). Click ↻ RESYNC.</p>
+        <h2>2. Cut the Low End by Hand</h2>
+        <p>With stems, the bass fader is a low cut. Take it down for the last bar or two of a phrase and push it back on the one. The kick stays, because it lives in the drums.</p>
 
-        <h3>Gesture</h3>
+        <h2>3. Change the Section</h2>
+        <p>Each column has five pads. Press the melody's breakdown pad while the drums stay on the drop: the song's quiet section over its loud drums. Press the melody's drop pad to come back.</p>
+
         <div class="step-block">
-          <div class="step-title">A Vocal Throw</div>
+          <div class="step-title">Do It Now</div>
           <ol>
-            <li>Deck A is playing. Find a moment where a vocal line is about to end — usually around bar 8 of a phrase.</li>
-            <li>2 beats before the vocal ends, click <strong>REV</strong> on Deck A. The button turns cyan. Deck A now sends 100% to Reverb.</li>
-            <li>The vocal finishes — but instead of just ending, the reverb tail continues for ~6 seconds. It sounds like the vocal is dissolving.</li>
-            <li>Within the tail's duration, fire Deck B and crossfade. The reverb covers the cut.</li>
-            <li>Click REV off when the tail decays naturally.</li>
+            <li>Play the drop row on one deck.</li>
+            <li>In bar 8 of a phrase, press Clip Stop under the drums and the bass.</li>
+            <li>Count eight bars with only the vocal and the melody.</li>
+            <li>In the eighth bar, press the drums and bass pads on the drop row.</li>
+            <li>Record it and listen: was the return on the one, or a bar late?</li>
           </ol>
-          <div class="note">Reverb throws sound best on transient, mid-high material — vocals, leads, fills. Throwing the bass into reverb sounds muddy. Use it on the parts the audience is paying attention to.</div>
+          <div class="note"><a href="practice.html#your-own-breakdown" style="color:#00b894">Practice, lesson 3</a> is this move with a phrase clock, so you can see where the one is before you trust your count. It uses the faders where this lesson uses Clip Stop; both work.</div>
         </div>
-
-        <h2>Delay Throw — The Echo Out</h2>
-        <p>Same idea as reverb but with tempo-synced echoes instead of a smooth tail. Feels more rhythmic, more "in the pocket."</p>
-
-        <h3>Setup</h3>
-        <p>Return track named <code>Delay</code>. Ping Pong Delay device, sync on, time 1/4, feedback 45%, dry/wet 100%.</p>
-
-        <h3>Gesture</h3>
-        <p>Click <strong>DLY</strong> at the last beat of a phrase. The last beat repeats 4-5 times into ambient space, decaying. Crossfade during the echoes. Click DLY off after the echoes die.</p>
-
-        <h2>Continuous Filter Sweep — The Analog Build</h2>
-        <p>Phase 1's HPF button snaps the filter on/off. Phase 3 adds a smooth ramp — the kind of slow filter open/close you hear at the start of a build-up on every house record made since 1995.</p>
-
-        <h3>Gesture (no Live setup needed)</h3>
-        <p><strong>Shift-click HPF</strong> instead of plain click. The send level ramps over 4 bars instead of snapping. The bridge fires ~25 interpolated updates per second with an ease-out curve — feels analog.</p>
-        <ul>
-          <li>Shift-click HPF on Deck A while it's playing → filter ramps from off (full range) to on (HPF cut) over 4 bars. Sounds like the lows are slowly getting sucked out.</li>
-          <li>Shift-click HPF again on Deck A → ramps back from on → off over 4 bars.</li>
-        </ul>
-        <p>Plain click still snap-toggles for fast moves. You get both gestures on the same button.</p>
-
-        <h2>The Triple-Stack Pro Transition</h2>
-        <p>All three Phase 1/2/3 FX combined into one transition:</p>
-        <div class="diagram">Bar -16: Shift-click HPF on Deck A (slow 4-bar sweep starts)
-Bar -12: HPF sweep peaks. Deck A is bass-free.
-Bar -8:  Fire Deck B's anchor scene.
-Bar -4:  Click ▲ Riser. Build starts on next bar.
-Bar -2:  Click REV on Deck A. Vocals + leads start washing.
-Bar  0:  Riser peaks. Slam crossfader to B. Drop lands.
-Bar +2:  Click REV off (Deck A is silent now anyway).
-Bar +4:  Shift-click HPF off on Deck A (slow 4-bar sweep back).</diagram>
-        <p>That's a fully-realized 16-bar transition. The audience hears: gradual bass thinning → build → impact + tail → clean drop. Everything ladders up to the moment.</p>
-
-        <h2>The Restraint Rule</h2>
-        <p>Pro DJs use these FX <strong>2-3 times per hour</strong>, not every transition. Overused FX become wallpaper — the audience tunes them out. Save the heavy FX for moments where the energy warrants it: drops you've built toward, key changes, a transition between dancefloor sections. Most transitions should just use HPF + crossfader.</p>
 
         <div class="win-block">
           <div class="win-label">You Got It When</div>
           <ul>
-            <li>Reverb + Delay returns are authored in your <code>.als</code> and REV/DLY buttons are active</li>
-            <li>You've thrown a vocal into reverb at the end of a phrase and felt the cover-the-cut effect</li>
-            <li>You can hear the difference between snap HPF (plain click) and sweep HPF (shift-click)</li>
-            <li>You've done one triple-stack transition (sweep + riser + reverb) on a moment that warranted it</li>
-            <li>You can articulate when NOT to use FX — overuse = wallpaper, sparingly = signature</li>
+            <li>You have made your own eight-bar breakdown and brought the drums back on the one</li>
+            <li>You have used the bass fader as a low cut at the end of a phrase</li>
+            <li>You can count eight bars without looking at a screen</li>
           </ul>
         </div>
       `},
@@ -1614,9 +1550,9 @@ CLOCK 3 — SET ARC       ← 30 minutes view
         </div>
         <div class="expert-take"><p>Your library is the foundation of everything. A great library makes great sets easy. A weak library makes great sets impossible, no matter how good your technique is.</p></div>
 
-        <h2>The Only Source That Actually Works</h2>
-        <p>You've already discovered (via painful experience) that Spotify's API restrictions, YouTube's anti-bot systems, and spotDL's rate-limiting make streaming-to-file pipelines unreliable. The one path that reliably works:</p>
-        <p><strong>Buy tracks on Beatport.</strong> 320 kbps MP3 or AIFF. ~$2–3 per track. Instant download. No API nonsense. Drop the file in <code>~/Music/DJ/library/</code> (run <code>dance config</code> to confirm your library dir), run <code>dance process</code> (or the new <code>dance ingest</code> wrapper, which chains sync → process → tag → build-graph → export-als), done. Stems generated in ~5 minutes per track on your M2 Pro.</p>
+        <h2>The Source That Always Works</h2>
+        <p>Playlist sync (<code>dance sync</code>) and <strong>Versions → Get</strong> in the Set view download songs for you. They lean on a downloader that breaks whenever YouTube changes something: <code>dance doctor</code> warns when it is more than 90 days old and counts failed downloads. The path that never breaks:</p>
+        <p><strong>Buy tracks on Beatport.</strong> 320 kbps MP3 or AIFF. ~$2–3 per track. Instant download. No API nonsense. Drop the file in <code>~/Music/DJ/library/</code> (run <code>dance config</code> to confirm your library dir), run <code>dance process</code> (or the new <code>dance ingest</code> wrapper, which chains sync → process → tag → build-graph → export-als), done. Stems take a few minutes per track.</p>
 
         <h2>When Ingest Stalls</h2>
         <p>Ingest is the step most likely to bite you, so don't treat it as frictionless:</p>
@@ -1628,7 +1564,7 @@ CLOCK 3 — SET ARC       ← 30 minutes view
 
         <h2>Building a Library You Can Mix</h2>
         <p>The common beginner mistake: buying too many tracks across too many genres. A library of 500 tracks across 10 genres is harder to mix than a library of 100 tracks within 2 genres. Within-genre compatibility (key, tempo, energy) is much higher — the AI recommendations are stronger, the harmonic matches are more reliable, and you know your library better.</p>
-        <p>Start tight. Your current ~66 tracks is a good seed. Expand within 2 genres you know and love before branching out. Add 5–10 tracks per session, not 50. Give each new track time to find its place in your mental map.</p>
+        <p>Start tight. Your library is already a few hundred tracks, which is plenty. Expand within 2 genres you know and love before branching out. Add 5–10 tracks per session, not 50. Give each new track time to find its place in your mental map.</p>
 
         <h2>Where to Discover Tracks</h2>
         <ul>

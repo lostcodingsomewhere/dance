@@ -15,6 +15,15 @@ The build keeps growing; the playing doesn't. Four corrections, in priority orde
 3. **Record-and-listen is a per-session ritual, not a Phase-4 gate.** Don't wait until "Phase 4: 15-min recorded set" to start recording. Record *every* session from today and listen back to at least part of it. In the bedroom phase you have no crowd, so the recording is your only honest feedback signal. Make it a habit before it's a milestone.
 4. **Check Phase 0 off first.** Before anything clever: open a generated `.als`, hit play, and confirm sound comes out of the Edifiers and the Bose cues independently. "Hear sound out of the speakers" is the gate everything else stands on — don't assume it; verify it at the start of the next session and tick the box.
 
+> **2026-12-14:** the freeze (2) was lifted once, on request, for a practice page:
+> twelve short lessons on a pretend rig at `/course/practice.html`. It is practice,
+> not a feature of the app, and it does not replace the rig. The rest of the plan in
+> [`docs/proposals/apc40-practice-and-rig-gaps.md`](docs/proposals/apc40-practice-and-rig-gaps.md)
+> keeps to the freeze: two fixes that block playing (the headphone cue, faders the
+> app cannot see), one missing move (a filter), and everything else after the first
+> play-out. The fader fix was built the same day, and the effect buttons that could
+> never work were removed. The headphone cue and the filter wait for the rig.
+
 ---
 
 ## The runbook (start here every session)
@@ -38,6 +47,9 @@ The build keeps growing; the playing doesn't. Four corrections, in priority orde
 #     "Cue" mode (toggles between Solo-in-Place and PFL/Cue). With Cue mode
 #     on, a soloed track routes to 3/4 (headphones) instead of muting the
 #     rest of the mix.
+#     NOT one-off: Live saves these two in the Set, and every Set the app
+#     writes comes up with Cue Out on 1/2 and Solo-in-Place (read from the
+#     template, 2026-12-14). Redo both after every "Open in Live".
 #   Preferences → Link, Tempo & MIDI → Control Surface row: Akai APC40 mkII
 #     (Input/Output: APC40 mkII).
 #
@@ -63,22 +75,25 @@ dance run --once                  # sync + process (auto-advances all stages)
 # 3. After process finishes:
 dance tag                         # CLAP zero-shot tags (~50 ms/track)
 dance build-graph                 # rebuilds track_edges (recommendations)
-dance export-als --all            # one .als per track in ~/Music/Dance/Sets/
 
 # 4. Spin up the companion app (two terminals)
 uvicorn dance.api:create_app --factory --host 127.0.0.1 --port 8000
 cd companion-app && npm run dev   # http://localhost:5173
 
-# 5. Open a Set — ONLY to load the deck columns into Live
-open -a "Ableton Live 12 Standard" "/Users/arya/Music/Dance/Sets/<some track>.als"   # not bare `open`: Lite 12.0.2 shares the bundle id
-# → Live launches with the 10-column 2-deck layout (Drums/Bass/Vocals/Other/Mix
-#   × A/B) + master tempo set. The app adopts these columns automatically.
-# → From here, DON'T mix from the .als's own clips. Live-load stems through the
-#   app instead: ⌘K to search, or promote a rec — each load drops the stems onto
-#   a deck column over OSC. That path is what links cells to the library and
-#   drives per-combo rec re-scoring. (Static .als clips are columns-only by
-#   design — see docs/proposals/als-deck-name-prefix-mismatch.md.)
-# → Fire stems from the app's grid / the APC40.
+# 5. Plan, then open the plan in Live
+#    Set view → queue songs in the Song column (⌘K) → "Open in Live".
+#    (Terminal: `dance export-set`.) Live opens one Set for the whole plan:
+#    ten tracks, songs 1 and 2 on page 1 (Deck A = columns 1-4, Deck B = 5-8),
+#    songs 3 and 4 on page 2, five pads per stem: intro, build-up, drop,
+#    breakdown, last drop. These clips ARE linked to the library; the Booth
+#    reads them when the Set opens.
+# → On Live's Main track: Cue Out 3/4, Solo switch on Cue. Every new Set.
+# → Play from the APC40. Load more songs mid-set from the Booth (⤒A / ⤒B or ⌘K):
+#   they land as five pads per stem on the page in front of you.
+#
+# (`dance export-als` still writes one Set per track. Those are columns-only:
+#  open one to get the ten deck tracks, then load through the app. See
+#  docs/proposals/als-deck-name-prefix-mismatch.md.)
 ```
 
 ### Shutting down
@@ -95,24 +110,43 @@ open -a "Ableton Live 12 Standard" "/Users/arya/Music/Dance/Sets/<some track>.al
 
 Edit this table as you go. Targets are soft.
 
-> **Start here: [`docs/session-1.md`](docs/session-1.md)** — a 45-minute script
-> that takes you from "rig is on" to "I recorded myself mixing", covering
-> Phases 0–2 below in one sitting. Written 2026-08-01 because the real blocker
-> was never the tooling, it was not having a "sit down and do this" script.
+> **Start here: [`docs/session-1.md`](docs/session-1.md)** — a 90-minute script:
+> rig on, a practice Set open, the rig's unchecked parts checked, and the first
+> four lessons played from the APC40. Recut 2026-12-14.
 
-| Phase | What I'm learning | Status | Notes |
-|---|---|---|---|
-| 0. Rig works at all | Sound out of Edifiers, APC40 lights up, Bose cues independently | ⬜ today | First-light test: open generated `.als`, hit play, hear it. → `docs/session-1.md` Part 1. |
-| 1. APC40 → Session View basics | Launching clips, scene rows, stop buttons, faders→volume, knobs→EQ | ⬜ | Live's manual: APC40 mkII Reference (built-in PDF in Live). |
-| 2. Stem-mix a single track | Drop drums in, fade vocals out, EQ-sweep the bass | ⬜ | Use one of our exported `.als` files — 5 stem tracks already there. |
-| 3. Two-track transition | Track A → Track B using a recommended pair from Up Next | ⬜ | Companion app `/up-next` view drives the candidate list. |
-| 4. 15-min set, recorded | Live → Record button → bounce → listen back | ⬜ | Listening back is where mistakes become obvious. |
-| 5. First gig | House party, friend's basement, anywhere | ⬜ | Trigger: 5 consecutive recorded sets you'd play for a stranger. |
+**The ladder** (2026-12-14; it replaces the old Phase 1 to 4 rows). Twelve lessons
+at `http://localhost:5173/course/practice.html`. Each one goes: watch it, do it with
+the guides on, do it with the guides off, then do it on the rig. The page keeps the
+first two ticks itself; **"On the rig" is the column that counts**, and only you can
+tick it. Each lesson's "Then on the rig" card says when it is passed.
+
+| | Lesson | Guides off | On the rig | Notes |
+|---|---|---|---|---|
+| 0 | Rig works at all: sound from the Edifiers, Bose cues on their own | n/a | ⬜ | `docs/session-1.md` Parts 1 and 2. Never done. |
+| 1 | Make sound | ⬜ | ⬜ | |
+| 2 | Land on the one | ⬜ | ⬜ | |
+| 3 | Your own breakdown | ⬜ | ⬜ | |
+| 4 | Re-edit one song | ⬜ | ⬜ | Session 1 ends here. |
+| 5 | Add a deck | ⬜ | ⬜ | Needs an original and its remix on one page. |
+| 6 | Bass swap in a long blend | ⬜ | ⬜ | |
+| 7 | One vocal over the other groove | ⬜ | ⬜ | |
+| 8 | Cue first | ⬜ | ⬜ | Needs Cue Out 3/4 and the Cue switch. |
+| 9 | Hand over in the breakdown | ⬜ | ⬜ | |
+| 10 | Rescue | ⬜ | ⬜ | |
+| 11 | Three songs, one take | ⬜ | ⬜ | |
+| 12 | Twenty minutes on the rig, recorded, sent to a friend | n/a | ⬜ | |
+| | First gig | | ⬜ | The date in "How to actually get there", point 1. |
+
+**A session:** 10 minutes on the page with the guides off, 20 on the rig on the same
+lesson, record it, listen to two minutes of it the next day. At three sessions a
+week, give each group a week: 1 to 4 (one song), 5 to 7 (two decks, one family of
+songs), 8 to 10 (strangers, headphones, rescue), 11 and 12 (a short set).
 
 ---
 
 ## Open questions (let Claude answer next session)
 
+- **Three decisions are waiting** in [`docs/proposals/apc40-practice-and-rig-gaps.md`](docs/proposals/apc40-practice-and-rig-gaps.md) ("Decisions for you"): the headphone cue in every new Set, where the filter's knob lives, and what waits until after the first play-out. The other two were answered and built on 2026-12-14: the dead FX buttons are gone, and the app follows faders and Track Activators.
 - Does CLAP-based "Up Next" actually feel right, or does it surface harmonically-wrong picks? → If wrong, tune `recommender/graph_builder.py` weights, or add Camelot-wheel hard constraint.
 - Should the APC40's left-hand fader bank map to stem volumes (current plan) or to send levels for FX (alternative)? → Decide after 4 sessions.
 - Do exported `.als` files need device chains pre-loaded (EQ8, Glue Compressor) or is the click-and-drag template approach fine? → Try both, pick the friction-lower one.
@@ -131,6 +165,65 @@ Append to the top. Use this template:
 **Broke:** what surprised me / what didn't work
 **Next time:** one thing to try
 ```
+
+### 2026-12-14 — The app follows faders and Track Activators; the effect buttons are gone (no DJing, no rig)
+
+**Played:** Nothing. On the MacBook again, with no APC40 and no Scarlett. Live was
+opened once with its audio off, to read faders and Track Activators back. Nothing
+was loaded, played or saved.
+**Worked:**
+- **The Booth leaves out what you cannot hear.** A column whose fader is at the
+  bottom, whose track is switched off (its numbered Track Activator) or whose deck
+  is fully behind the crossfader no longer counts in the stems the recs are scored
+  against, in the key, or in the play log. Its chip above the pads says `down`,
+  `off` or `behind` in place of its name. So a bass swap done on the faders alone
+  now shows up.
+- Found on the way: the recs counted every stem in a row as playing when any pad in
+  that row played. A stem now counts only when its own pad is the one playing.
+- The HPF / REV / DLY / Riser buttons and their routes are removed. Reverb and delay
+  are where they always were, on the APC40's Sends knobs.
+- Checked against Live 12.4.1 on the MacBook, with nobody at the rig: Live reported
+  every deck fader and both switched-off Mix tracks as soon as the app connected,
+  and each fader, Track Activator and crossfader move reached the chips.
+**Broke / not known yet:**
+- Not watched with a song playing. The chips were checked against Live; the recs,
+  the key and the play log only in the app's tests.
+- A Solo that silences the other columns (the switch on Solo, not on Cue) is
+  invisible to the app: Live does not report that switch.
+- A fader anywhere above the bottom twentieth of its travel counts as fully up.
+**Next time:** `docs/session-1.md`, on the rig. Part 2 has a new item for this:
+fader 2 to the bottom, the Track Activator of column 3, the crossfader to A. Then
+the three decisions that are left.
+
+### 2026-12-14 — A practice ladder, and what the rig is missing (no DJing, no rig)
+
+**Played:** Nothing. Worked on the MacBook with no APC40 and no Scarlett attached,
+and Live was not opened. Everything below comes from the code, the `.als` template,
+Akai's documents and Live's own APC40 script.
+**Worked:**
+- A practice page, `/course/practice.html`: twelve lessons on a pretend rig, each
+  one watched, then done with a phrase clock and hints, then without, then on the
+  APC40. It grades each take (changes on the one, one bassline, no hole, nothing in
+  the speakers before the headphones). Also a control map of the APC40.
+- The course and `docs/session-1.md` now describe the rig as it is: a prepared Set
+  from **Open in Live**, rows that are sections, pads that restart and do not stop.
+**Broke (found by reading, not by playing):**
+- **Every Set the app writes comes up with Cue Out on 1/2 and solo-in-place.**
+  Until both are changed by hand, Solo on the APC40 mutes the room or cues into
+  the speakers. After every Open in Live.
+- **There is no filter on the rig**, and the Booth's HPF / REV / DLY buttons can
+  never enable: they look for tracks the Set does not have. The filter-on-a-send
+  setup the course used to teach cannot cut lows at all. (The buttons were removed
+  the same day, see the entry above. The filter is still missing.)
+- Reverb and delay were there all along: Live's stock returns are in every Set,
+  on the APC40's Sends knobs. (Claude had said the returns looked empty. Wrong.)
+- The app never hears a fader, so a stem with its fader at zero still counts as
+  playing. (Fixed the same day, see the entry above.)
+- The pad colours, the page turn with Bank, and the record button have never been
+  looked at or listened to on the rig. Neither has Phase 0.
+**Next time:** `docs/session-1.md`, on the rig. Then answer the five decisions in
+`docs/proposals/apc40-practice-and-rig-gaps.md` (two were answered the same day;
+three are left).
 
 ### 2026-08-01 — Live's auto-warp is wrong on stems (measured, not guessed)
 
@@ -263,6 +356,8 @@ Three escalating blocks, **3 hours of fighting**:
 
 | Thing | Where |
 |---|---|
+| The practice page (12 lessons, APC40 control map) | `http://localhost:5173/course/practice.html`, source in [`docs/course/`](docs/course/) |
+| The plan for the rig's gaps | [`docs/proposals/apc40-practice-and-rig-gaps.md`](docs/proposals/apc40-practice-and-rig-gaps.md) |
 | Why this hardware | [`HARDWARE.md`](HARDWARE.md) |
 | Receipt / warranty windows | [`ORDER.md`](ORDER.md) |
 | What a generated `.als` contains | [`docs/als-export.md`](docs/als-export.md) |

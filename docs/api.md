@@ -191,7 +191,7 @@ All endpoints are fire-and-forget OSC sends except `/state`, `/load-track`, `/de
 | POST   | `/api/v1/ableton/preview`             | `PreviewRequest`    | `PreviewResult`         | 400, 404, 503 |
 | POST   | `/api/v1/ableton/preview/stop`        | -                   | `PreviewResult`         |     |
 
-`/state` returns the latest snapshot held by `AbletonBridge` — tempo/beat/is_playing + per-track playing clip + volume + output-meter level + per-clip `playing_position` in beats (subscribed on deck columns, drives the per-stem waveform playhead in ComboStrip). If Live isn't running, the fields are `null`.
+`/state` returns the latest snapshot held by `AbletonBridge` — tempo/beat/is_playing + per-track playing clip + output-meter level + per-clip `playing_position` in beats (subscribed on deck columns, drives the per-stem waveform playhead in ComboStrip). If Live isn't running, the fields are `null`. Since 2026-12-14 the snapshot also follows each deck column's fader (`track_volumes`, by Live track index, 0.0 at the bottom and 0.85 at 0 dB) and its Track Activator (`muted_kinds`, the deck columns whose track is switched off); before that `track_volumes` was always empty, because nothing subscribed to it.
 
 `/transport/seek/{track}/{slot}?position={beats}` sets BOTH the clip's `loop_start` and `start_marker` to `position` (in beats) and re-fires. Setting both is required for looping clips so playback doesn't wrap back to 0 on loop_end — the loop region moves with the seek. Wired to ComboStrip's click-to-scrub gesture (snaps to the section the click landed in before sending).
 
@@ -234,7 +234,7 @@ Allowlist: `path` must live under `library_dir`, `stems_dir`, or `als_output_dir
 |-------|------------------|------------------------|
 | `/ws` | server -> client | `AbletonStateOut` JSON |
 
-On connect, the server sends one snapshot immediately. After that, it pushes the full state when `AbletonBridge` observes a change (tempo, beat, playing clip, volume, meters, clip positions), coalesced to at most ~30 frames/s: the newest state wins, and the state after the last change of a burst is always sent (`api/broadcast_throttle.py`). Client messages are read but ignored — the loop is there only to notice disconnects (`ws.py:65`).
+On connect, the server sends one snapshot immediately. After that, it pushes the full state when `AbletonBridge` observes a change (tempo, beat, playing clip, meters, clip positions, crossfader, and each deck column's solo, fader and Track Activator), coalesced to at most ~30 frames/s: the newest state wins, and the state after the last change of a burst is always sent (`api/broadcast_throttle.py`). Client messages are read but ignored — the loop is there only to notice disconnects (`ws.py:65`).
 
 Reconnect is the client's responsibility. In the companion app every `useAbletonState` caller shares one socket (`companion-app/src/lib/sharedSocket.ts`), which reconnects with a 2 s backoff and re-renders at most once per animation frame.
 
@@ -246,11 +246,17 @@ Sample payload:
   "is_playing": true,
   "beat": 64.25,
   "playing_clips": {"0": 2, "1": 2, "2": -1},
-  "track_volumes": {"0": 0.85, "1": 0.85},
+  "track_volumes": {"0": 0.85, "1": 0.0, "2": 0.85},
   "track_meters": {"5": 0.42, "6": 0.0, "7": 0.18},
-  "playing_positions": {"5": 128.5, "7": 64.0}
+  "playing_positions": {"5": 128.5, "7": 64.0},
+  "crossfader": 0.0,
+  "soloed_kinds": [],
+  "muted_kinds": ["mix_a", "mix_b"],
+  "deck_map_revision": 12
 }
 ```
+
+The app counts a playing clip as heard only when nothing is in its way: its column is not in `muted_kinds`, its fader in `track_volumes` is above the bottom twentieth of its travel, and its deck is not fully behind the `crossfader`. A clip that is not heard is left out of the stems the recs are scored against, the key shown in the header and the play log. The rule is one function, `companion-app/src/lib/heard.ts`. With Live's Solo switch on Solo rather than Cue, a soloed column also silences the others, and the app cannot see that: the switch is not readable over OSC.
 
 `track_meters` and `playing_positions` are subscribed only on deck-column tracks (typically tracks 5-9). `playing_positions` values are in clip-beats indexed against the clip's nominal BPM — i.e. the source track's analyzed BPM, NOT Live's project tempo. Consumers converting to file-seconds should use `cell.bpm`, not `tempo`.
 

@@ -54,7 +54,7 @@ Live's tempo display should jump to 128. If nothing happens:
 
 ## What dance uses
 
-- **Reads:** tempo, beat position, currently playing clip per track, track volume, **per-deck Solo** (→ `soloed_kinds`), master crossfader, song num_tracks.
+- **Reads:** tempo, beat position, currently playing clip per track, **per-deck fader** (→ `track_volumes`), **per-deck Track Activator** (→ `muted_kinds`), **per-deck Solo** (→ `soloed_kinds`), master crossfader, song num_tracks.
 - **Sends:** transport (play/stop), clip launch/stop, tempo set, track volume/pan/mute/solo, **track crossfade-assign** (see patch below), track name/color, create/delete audio track, **create audio clip from a sample file** (Live 12.0.5+, see patch below), create/delete clip, set clip warp/loop/color/name, status-bar message.
 
 See `src/dance/osc/client.py` for the full method list and `src/dance/osc/bridge.py` for how state pushes flow into the FastAPI WebSocket layer.
@@ -135,7 +135,7 @@ These match `dance/als/writer.py`'s `CrossFadeState/Manual` values (`_CROSSFADE_
 
 As with the `create_audio_clip` patch, **fully quit and reopen Ableton** after editing — toggling the Control Surface isn't enough. The handlers then bind to `/live/track/set/crossfade_assign (track_idx, value)` and `/live/track/get/crossfade_assign (track_idx)`.
 
-> Solo state needs **no** fork patch: `solo` is already in the upstream `properties_rw` list, so `/live/track/start_listen/solo`, `/live/track/get/solo`, and `/live/track/stop_listen/solo` work out of the box. The bridge subscribes to each deck column's solo to surface `AbletonState.soloed_kinds` over the WebSocket. See `docs/proposals/live-contract-additions.md`.
+> Solo state needs **no** fork patch: `solo` is already in the upstream `properties_rw` list, so `/live/track/start_listen/solo`, `/live/track/get/solo`, and `/live/track/stop_listen/solo` work out of the box. The bridge subscribes to each deck column's solo to surface `AbletonState.soloed_kinds` over the WebSocket. See `docs/proposals/live-contract-additions.md`. The same holds for the fader and the Track Activator (2026-12-14): `mute` is in `properties_rw` and `volume` is in `mixer_properties_rw`, so `/live/track/start_listen/mute` and `/live/track/start_listen/volume` are upstream handlers.
 
 ## "Load to Live" — how it works now
 

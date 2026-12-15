@@ -262,7 +262,7 @@ The three entry points:
 
 - `client.py:26` — typed wrappers around AbletonOSC addresses (`/live/song/set/tempo`, `/live/clip_slot/fire`, etc.). Fire-and-forget UDP. Defaults: `127.0.0.1:11000` send, `127.0.0.1:11001` receive.
 - `listener.py:25` — `ThreadingOSCUDPServer` on background thread. Per-address handler list, plus an `on_any("*", ...)` catch-all.
-- `bridge.py:53` — combines the two and maintains `AbletonState` (latest tempo/beat/playing-clip per track/volume). `subscribe(cb)` for downstream consumers; `push_track_to_live(track, stems)` is the high-level "create N empty audio tracks, name and color them, status-bar nudge."
+- `bridge.py:53` — combines the two and maintains `AbletonState` (latest tempo, beat, and per deck column the playing clip, meter, fader, Track Activator and solo). `subscribe(cb)` for downstream consumers; `push_track_to_live(track, stems)` is the high-level "create N empty audio tracks, name and color them, status-bar nudge."
 
 Upstream AbletonOSC has no command to load a sample into a clip slot, so the local install is patched with a `/live/clip_slot/create_audio_clip` handler (Live 12.0.5+ has `ClipSlot.create_audio_clip`). Without that patch a load creates nothing. See `docs/abletonosc_setup.md`.
 

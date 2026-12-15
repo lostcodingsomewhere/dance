@@ -80,7 +80,9 @@ class AbletonState:
     beat: float | None = None
     # track_index -> playing scene_index (or -1 if no clip playing)
     playing_clips: dict[int, int] = field(default_factory=dict)
-    # track_index -> volume 0-1 (fader position, not audio level)
+    # track_index -> volume 0-1 (fader position, not audio level; 0.0 is the
+    # bottom of the fader, 0.85 is 0 dB). Subscribed on deck columns, so a
+    # fader moved on the APC40 or in Live shows up here.
     track_volumes: dict[int, float] = field(default_factory=dict)
     # track_index -> output meter level 0-1 (actual audio amplitude).
     # Subscribed on deck columns so the FE can render a VU meter that
@@ -101,6 +103,11 @@ class AbletonState:
     # lets the FE light up the real PFL state instead of guessing from the
     # last /pfl/{side} call. Sorted in _DECK_KINDS order for stable output.
     soloed_kinds: list[str] = field(default_factory=list)
+    # Deck-kinds whose Live track is switched off (Track Activator off, which
+    # Live's API calls ``mute``). Derived from per-deck mute subscriptions the
+    # same way as soloed_kinds, and in the same order. The Mix tracks are
+    # listed whenever the bridge has muted them, which it does on a live load.
+    muted_kinds: list[str] = field(default_factory=list)
     # Monotonic counter that increments on EVERY mutation of the loaded
     # deck-cell map (load / clear / move / anchor-fill / resync). The FE
     # watches this and refetches GET /ableton/decks the instant it changes,
@@ -118,6 +125,7 @@ class AbletonState:
             "playing_positions": dict(self.playing_positions),
             "crossfader": self.crossfader,
             "soloed_kinds": list(self.soloed_kinds),
+            "muted_kinds": list(self.muted_kinds),
             "deck_map_revision": self.deck_map_revision,
         }
 
@@ -195,37 +203,6 @@ class AbletonBridge:
         # re-create the deck tracks.
         self._deck_columns: dict[str, int] | None = None
 
-        # FX state — populated by ``_discover_fx_tracks`` on first push and
-        # whenever the user re-syncs. Lazy because the FX tracks live in
-        # the .als template, not in code, and only exist after the user
-        # has authored them per docs/proposals/fx-phase-1-runbook.md.
-        #
-        # ``_fx_return_idx[name]`` → Live track index of an FX return
-        # (e.g. "Filter" → 12). Used by per-deck filter toggle to pick the
-        # right Send slot when ramping send-A levels.
-        # ``_fx_scene_idx[name]`` → scene index hosting a one-shot FX clip
-        # (e.g. "Riser" → 7). Fired by name via /transport/fx/{name}.
-        # ``_fx_track_for_scene[name]`` → which track index hosts that
-        # one-shot clip (the riser sample lives on a "FX" track or on the
-        # Riser return itself, configurable per the runbook).
-        self._fx_return_idx: dict[str, int] = {}
-        self._fx_scene_idx: dict[str, int] = {}
-        self._fx_track_for_scene: dict[str, int] = {}
-        # Per-deck FX on/off state. Cheap UI mirror so toggle buttons can
-        # render their active state without round-tripping every render.
-        # Authoritative state is Live's actual send levels, but those are
-        # buffered by AbletonOSC and can lag.
-        self._filter_active: dict[str, bool] = {"a": False, "b": False}
-        self._reverb_active: dict[str, bool] = {"a": False, "b": False}
-        self._delay_active: dict[str, bool] = {"a": False, "b": False}
-
-        # In-flight ramp timers per (side, fx_name) — populated by
-        # ``ramp_fx_send`` (Phase 3 continuous sweep). Keyed by tuple so
-        # the same side can have a filter ramp and a reverb ramp running
-        # in parallel. Cancelled when a new ramp on the same key starts
-        # or when a toggle preempts it.
-        self._fx_ramp_timers: dict[tuple[str, str], list[threading.Timer]] = {}
-
         # (scene_index, kind) -> dance Track id. One entry per loaded cell in
         # Live's session view. Cells in a single row can come from different
         # tracks (the live-remixing model); anchor mode is just the case
@@ -243,6 +220,10 @@ class AbletonBridge:
         # We keep the raw per-track map (not just the kind list) so an
         # un-recovered track index doesn't get silently dropped.
         self._track_solo: dict[int, bool] = {}
+        # track_index -> bool, True when Live says the track is switched off
+        # (Track Activator off). Kept per track for the same reason, and
+        # mapped to AbletonState.muted_kinds.
+        self._track_mute: dict[int, bool] = {}
 
         # Index of the dedicated "Cue" track in Live — output routed to the
         # Scarlett 4i4's outs 3/4 so previews play in headphones without
@@ -295,6 +276,7 @@ class AbletonBridge:
         self.listener.on("/live/clip/get/is_playing", self._on_clip_is_playing)
         self.listener.on("/live/song/get/crossfader", self._on_crossfader)
         self.listener.on("/live/track/get/solo", self._on_track_solo)
+        self.listener.on("/live/track/get/mute", self._on_track_mute)
         for clip_property in self._SCANNED_CLIP_PROPERTIES:
             self.listener.on(f"/live/clip/get/{clip_property}", self._on_clip_value)
         self.listener.on("/live/startup", self._on_live_startup)
@@ -610,6 +592,14 @@ class AbletonBridge:
             self._recompute_soloed_kinds()
             self._broadcast()
 
+    def _on_track_mute(self, _address: str, args: tuple[Any, ...]) -> None:
+        # AbletonOSC sends (track_index, 0|1) for /live/track/get/mute, once
+        # at subscribe time and on every change. 1 = Track Activator off.
+        if len(args) >= 2:
+            self._track_mute[int(args[0])] = bool(args[1])
+            self._recompute_muted_kinds()
+            self._broadcast()
+
     def _recompute_soloed_kinds(
         self, columns: dict[str, int] | None = None
     ) -> None:
@@ -625,16 +615,27 @@ class AbletonBridge:
         A track index with no deck-column mapping (e.g. the Cue track, or a
         solo push that arrived before recovery) is ignored — only deck
         columns contribute. No-op-safe when the layout is None."""
+        self.state.soloed_kinds = self._deck_kinds_flagged(self._track_solo, columns)
+
+    def _recompute_muted_kinds(
+        self, columns: dict[str, int] | None = None
+    ) -> None:
+        """Derive ``AbletonState.muted_kinds`` from the raw per-track mute
+        map, by the same rules as ``_recompute_soloed_kinds``."""
+        self.state.muted_kinds = self._deck_kinds_flagged(self._track_mute, columns)
+
+    def _deck_kinds_flagged(
+        self, flag_by_track: dict[int, bool], columns: dict[str, int] | None
+    ) -> list[str]:
         if columns is None:
             columns = self._deck_columns or {}
-        # Invert: track_index -> deck_kind.
-        idx_to_kind = {idx: kind for kind, idx in columns.items()}
-        soloed = {
-            idx_to_kind[idx]
-            for idx, on in self._track_solo.items()
-            if on and idx in idx_to_kind
+        kind_of_track = {idx: kind for kind, idx in columns.items()}
+        flagged = {
+            kind_of_track[idx]
+            for idx, on in list(flag_by_track.items())
+            if on and idx in kind_of_track
         }
-        self.state.soloed_kinds = [k for k in self._DECK_KINDS if k in soloed]
+        return [kind for kind in self._DECK_KINDS if kind in flagged]
 
     def _bump_deck_revision(self) -> None:
         """Increment the deck-map revision counter and broadcast.
@@ -963,7 +964,10 @@ class AbletonBridge:
         self._cue_idx_verified = False
         self._deck_columns_verified = False
         self._track_solo = {}
+        self._track_mute = {}
+        self.state.track_volumes = {}
         self._recompute_soloed_kinds()
+        self._recompute_muted_kinds()
         self._persist_state()
         self._bump_deck_revision()
         return {"deleted": len(deck_indices), "indices": sorted(deck_indices)}
@@ -1111,6 +1115,7 @@ class AbletonBridge:
         self._grid_clips = {}
         self._auto_warped_cells = set()
         self._recompute_soloed_kinds()
+        self._recompute_muted_kinds()
         self._persist_state()
         self._bump_deck_revision()
 
@@ -1660,341 +1665,6 @@ class AbletonBridge:
             except OSError:  # pragma: no cover - best-effort
                 pass
         return {"ok": True, "side": side, "tracks_affected": affected}
-
-    # ------------------------------------------------------------------
-    # FX returns — Filter (Phase 1), Riser one-shot (Phase 2).
-    # Authoring lives in the .als template (the user adds the return
-    # tracks + clip slots per docs/proposals/fx-phase-1-runbook.md);
-    # the bridge discovers them by name at runtime. Missing FX = no-op
-    # with a warning, so the rest of the rig keeps working.
-    # ------------------------------------------------------------------
-
-    # Track names the bridge looks for during _discover_fx_tracks.
-    # Returns are matched as Live tracks whose name is EXACTLY one of:
-    _FX_RETURN_NAMES: tuple[str, ...] = ("Filter", "Reverb", "Delay", "Riser")
-    # One-shot FX clip locations: clip name → expected track-name +
-    # scene-index hint. Bridge will scan track names to find the track,
-    # then look up the clip slot by clip name.
-    _FX_CLIP_NAMES: tuple[str, ...] = ("Riser",)
-
-    def discover_fx_tracks(self, *, timeout: float = 1.0) -> dict[str, Any]:
-        """Scan Live's track names + scene names to map our FX clips and
-        return tracks. Idempotent — called on bridge start and whenever
-        the user wires `/decks/resync`.
-
-        Returns ``{"returns": {...}, "scenes": {...}}`` for telemetry.
-        Tolerant of missing FX — the rig works without them; just the
-        FX buttons no-op.
-        """
-        names = self.get_track_names(timeout=timeout)
-        if names is None:
-            return {"warning": "Live unreachable; FX not discovered"}
-        # Returns: match by exact track name.
-        for i, n in enumerate(names):
-            if n in self._FX_RETURN_NAMES:
-                self._fx_return_idx[n.lower()] = i
-        # One-shot scenes: scan clip names in each FX return + a dedicated
-        # "FX" track if present. We rely on naming the clips like
-        # "Riser" / "Reverb Hit" / "Delay Throw" so the bridge knows
-        # which FX a fired scene represents.
-        for fx_name in self._FX_CLIP_NAMES:
-            # Look for a clip on the matching return track first; fall
-            # back to a generic "FX" track if the user prefers that
-            # layout.
-            for candidate_track_name in (fx_name, "FX"):
-                for i, n in enumerate(names):
-                    if n != candidate_track_name:
-                        continue
-                    slot = self._find_clip_slot(i, fx_name, timeout=timeout)
-                    if slot is not None:
-                        self._fx_scene_idx[fx_name.lower()] = slot
-                        self._fx_track_for_scene[fx_name.lower()] = i
-                        break
-                if fx_name.lower() in self._fx_scene_idx:
-                    break
-        return {
-            "returns": dict(self._fx_return_idx),
-            "scenes": dict(self._fx_scene_idx),
-        }
-
-    def _find_clip_slot(
-        self, track_idx: int, clip_name: str, *, timeout: float = 0.3
-    ) -> int | None:
-        """Walk a track's clip slots looking for a named clip. Returns
-        the scene index, or None if not found within ``max_scenes``.
-        Reuses the existing synchronous _get_clip_name helper used by
-        the resync flow."""
-        max_scenes = 16
-        target = clip_name.strip().lower()
-        for s in range(max_scenes):
-            name = self._get_clip_name(track_idx, s, timeout=timeout)
-            if name and name.strip().lower() == target:
-                return s
-        return None
-
-    def _send_index_for_fx(self, return_name: str) -> int | None:
-        """Resolve which Live Send slot index corresponds to an FX return
-        track. Live's send indices are positional (Send 0 = first return,
-        Send 1 = second, ...), so we sort the discovered FX returns by
-        track index and use that order.
-        """
-        key = return_name.lower()
-        if key not in self._fx_return_idx:
-            return None
-        return_indices = sorted(self._fx_return_idx.values())
-        try:
-            return return_indices.index(self._fx_return_idx[key])
-        except ValueError:  # pragma: no cover
-            return None
-
-    def _set_deck_send(self, side: str, send_index: int, level: float) -> int:
-        """Write a send level to every track on a deck side (4 stems + mix).
-        Returns count of tracks affected. Best-effort on OSC failures."""
-        if self._deck_columns is None:
-            return 0
-        affected = 0
-        for kind, idx in self._deck_columns.items():
-            if not kind.endswith(f"_{side}"):
-                continue
-            try:
-                self.client.set_track_send(idx, send_index, level)
-                affected += 1
-            except OSError:  # pragma: no cover - best-effort
-                pass
-        return affected
-
-    def _toggle_fx_send(
-        self, side: str, return_name: str, state_key: str
-    ) -> dict[str, Any]:
-        """Generic per-deck FX send toggle, shared by Filter, Reverb, and
-        Delay. ``state_key`` indexes into the dict that tracks ON/OFF UI
-        state per FX type per side (e.g. ``_filter_active``).
-        """
-        if side not in ("a", "b"):
-            return {"ok": False, "warning": f"side must be 'a' or 'b', got {side!r}"}
-        if return_name.lower() not in self._fx_return_idx:
-            self.discover_fx_tracks(timeout=0.3)
-        send_index = self._send_index_for_fx(return_name)
-        if send_index is None:
-            return {
-                "ok": False,
-                "warning": f"No {return_name!r} return track in Live. "
-                "Author one per docs/proposals/fx-phase-1-runbook.md.",
-            }
-        state_dict = getattr(self, state_key)
-        now_active = not state_dict[side]
-        level = 1.0 if now_active else 0.0
-        # Cancel any in-flight ramp on this side — toggles win over sweeps.
-        self._cancel_filter_sweep(side, return_name)
-        affected = self._set_deck_send(side, send_index, level)
-        state_dict[side] = now_active
-        return {
-            "ok": True,
-            "side": side,
-            "fx": return_name.lower(),
-            "active": now_active,
-            "tracks_affected": affected,
-        }
-
-    def toggle_filter(self, side: str) -> dict[str, Any]:
-        """Toggle the parallel filter send for a deck side. ON = all 5
-        deck tracks send 100% to the Filter return (HPF in the template).
-        OFF = sends back to 0. See ``_toggle_fx_send`` for the shared
-        implementation."""
-        return self._toggle_fx_send(side, "Filter", "_filter_active")
-
-    def toggle_reverb(self, side: str) -> dict[str, Any]:
-        """Toggle the parallel Reverb send for a deck side. Use for
-        vocal throws + tail effects during transitions. Requires a
-        'Reverb' return track in the .als."""
-        return self._toggle_fx_send(side, "Reverb", "_reverb_active")
-
-    def toggle_delay(self, side: str) -> dict[str, Any]:
-        """Toggle the parallel Delay send for a deck side. Use for
-        echo-throws on the last beat before a transition. Requires a
-        'Delay' return track in the .als."""
-        return self._toggle_fx_send(side, "Delay", "_delay_active")
-
-    def fire_fx(self, name: str) -> dict[str, Any]:
-        """Fire a named one-shot FX clip (e.g. ``riser``). Quantized to
-        the next bar by LaunchQuantisation = 1 Bar on each clip.
-
-        Requires the named FX clip to exist in the .als template —
-        usually on a return track or a dedicated "FX" track. Without
-        it, no-op with a warning.
-        """
-        key = name.strip().lower()
-        if key not in self._fx_scene_idx or key not in self._fx_track_for_scene:
-            self.discover_fx_tracks(timeout=0.3)
-        if key not in self._fx_scene_idx:
-            return {
-                "ok": False,
-                "warning": f"No FX clip named {name!r}. "
-                "Author one per docs/proposals/fx-phase-1-runbook.md.",
-            }
-        track_idx = self._fx_track_for_scene[key]
-        scene_idx = self._fx_scene_idx[key]
-        try:
-            self.client.fire_clip(track_idx, scene_idx)
-        except OSError as exc:  # pragma: no cover
-            return {"ok": False, "warning": f"OSC fire failed: {exc}"}
-        return {"ok": True, "name": key, "track": track_idx, "scene": scene_idx}
-
-    def filter_state(self) -> dict[str, bool]:
-        """Snapshot of which decks currently have filter sends engaged."""
-        return dict(self._filter_active)
-
-    def fx_state(self) -> dict[str, Any]:
-        """Combined snapshot of all FX toggle states + discovered tracks.
-        Used by the UI to render every FX button's active state and to
-        know which FX are even available (return tracks present in the
-        .als)."""
-        return {
-            "filter": dict(self._filter_active),
-            "reverb": dict(self._reverb_active),
-            "delay": dict(self._delay_active),
-            "returns": dict(self._fx_return_idx),
-            "scenes": dict(self._fx_scene_idx),
-        }
-
-    # ------------------------------------------------------------------
-    # Phase 3 — continuous FX sweep (timer-driven send ramp)
-    # ------------------------------------------------------------------
-
-    def _cancel_filter_sweep(self, side: str, return_name: str) -> None:
-        """Cancel any in-flight ramp for (side, return_name). Called when
-        a binary toggle preempts a running sweep, or when a new sweep
-        starts on the same side+fx combo."""
-        key = (side, return_name.lower())
-        timers = self._fx_ramp_timers.pop(key, [])
-        for t in timers:
-            try:
-                t.cancel()
-            except Exception:  # pragma: no cover - timer is best-effort
-                pass
-
-    def ramp_fx_send(
-        self,
-        side: str,
-        return_name: str,
-        target_level: float,
-        duration_bars: float,
-    ) -> dict[str, Any]:
-        """Smoothly ramp a deck's send level to a target over duration_bars.
-
-        Uses threading.Timer to fire interpolated set_track_send updates
-        at ~25 fps. Cancellable: a new ramp on the same (side, fx)
-        replaces the in-flight one; binary toggles via ``toggle_*``
-        cancel any ramp on that combo.
-
-        ``duration_bars`` is interpreted at the current master tempo
-        (4 beats per bar at the current BPM). Defaults gracefully when
-        tempo isn't known.
-
-        Returns ``{"ok": bool, "side": str, "fx": str, "target": float,
-        "duration_sec": float, "steps": int}``.
-        """
-        if side not in ("a", "b"):
-            return {"ok": False, "warning": f"side must be 'a' or 'b', got {side!r}"}
-        if not 0.0 <= target_level <= 1.0:
-            return {"ok": False, "warning": "target_level must be in [0, 1]"}
-        if return_name.lower() not in self._fx_return_idx:
-            self.discover_fx_tracks(timeout=0.3)
-        send_index = self._send_index_for_fx(return_name)
-        if send_index is None:
-            return {
-                "ok": False,
-                "warning": f"No {return_name!r} return track in Live.",
-            }
-        # Compute interpolation grid.
-        bpm = self.state.tempo or 120.0
-        seconds_per_bar = (60.0 / bpm) * 4.0
-        duration_sec = max(0.0, duration_bars * seconds_per_bar)
-        if duration_sec <= 0.0:
-            # No-duration ramp = snap. Use the toggle path semantics.
-            self._set_deck_send(side, send_index, target_level)
-            self._sync_state_after_ramp(side, return_name, target_level)
-            return {
-                "ok": True,
-                "side": side,
-                "fx": return_name.lower(),
-                "target": target_level,
-                "duration_sec": 0.0,
-                "steps": 1,
-            }
-        # ~25 fps update rate, capped to a reasonable step count.
-        steps = max(4, min(120, int(round(duration_sec * 25))))
-        interval = duration_sec / steps
-        # Treat current "active" boolean as the starting level — we don't
-        # query Live for the actual current send level (slow + lossy).
-        # If reality diverges (user nudged a send knob mid-sweep) the
-        # ramp lands at target anyway.
-        state_dict = self._state_dict_for(return_name)
-        start_level = 1.0 if state_dict and state_dict[side] else 0.0
-        delta = target_level - start_level
-        self._cancel_filter_sweep(side, return_name)
-        timers: list[threading.Timer] = []
-        for i in range(1, steps + 1):
-            t = i / steps
-            # Ease-out (cubic) for filter sweeps — feels musical, accel
-            # then slows. For reverb / delay throws the ear doesn't
-            # notice the curve so this works there too.
-            eased = 1.0 - (1.0 - t) ** 3
-            level = start_level + delta * eased
-            is_final_step = i == steps
-            timer = threading.Timer(
-                i * interval,
-                self._apply_ramp_step,
-                args=(side, return_name, send_index, level, is_final_step, target_level),
-            )
-            timer.daemon = True
-            timers.append(timer)
-        self._fx_ramp_timers[(side, return_name.lower())] = timers
-        for t in timers:
-            t.start()
-        return {
-            "ok": True,
-            "side": side,
-            "fx": return_name.lower(),
-            "target": target_level,
-            "duration_sec": duration_sec,
-            "steps": steps,
-        }
-
-    def _apply_ramp_step(
-        self,
-        side: str,
-        return_name: str,
-        send_index: int,
-        level: float,
-        is_final: bool,
-        final_target: float,
-    ) -> None:
-        """Single tick of a ramp — set the send on every deck-side track."""
-        self._set_deck_send(side, send_index, level)
-        if is_final:
-            # Snap to exact target on final step + update UI state mirror.
-            self._set_deck_send(side, send_index, final_target)
-            self._sync_state_after_ramp(side, return_name, final_target)
-            # Clear our timer list for this combo so a fresh ramp starts clean.
-            self._fx_ramp_timers.pop((side, return_name.lower()), None)
-
-    def _state_dict_for(self, return_name: str) -> dict[str, bool] | None:
-        """Return the per-side ON/OFF mirror dict for a given FX name."""
-        return {
-            "filter": self._filter_active,
-            "reverb": self._reverb_active,
-            "delay": self._delay_active,
-        }.get(return_name.lower())
-
-    def _sync_state_after_ramp(
-        self, side: str, return_name: str, target_level: float
-    ) -> None:
-        """Update the UI state mirror to match where a ramp landed.
-        Threshold at 0.5: above = "active", below = "inactive"."""
-        state_dict = self._state_dict_for(return_name)
-        if state_dict is not None:
-            state_dict[side] = target_level > 0.5
 
     def _pick_side(self, *, scene_index: int) -> str:
         """For a row, return which side ('a' or 'b') to load into.
@@ -3245,11 +2915,12 @@ class AbletonBridge:
         return AbletonOSCClient.CROSSFADE_NONE
 
     def _subscribe_deck_columns(self, columns: dict[str, int]) -> None:
-        """Ask AbletonOSC to push meter + playing-clip updates for each deck
-        column. Without the playing-clip subscription AbletonState.playing_clips
-        never populates, so the FE thinks nothing is firing even when audio
-        is flowing — that's why a fresh backend boot would render "silent"
-        across the MasterVisualizer + SceneGrid despite the VU bouncing.
+        """Ask AbletonOSC to push meter, playing-clip, solo, fader and Track
+        Activator updates for each deck column. Without the playing-clip
+        subscription AbletonState.playing_clips never populates, so the FE
+        thinks nothing is firing even when audio is flowing — that's why a
+        fresh backend boot would render "silent" across the MasterVisualizer
+        + SceneGrid despite the VU bouncing.
 
         Idempotent on Live's side — re-subscribing is a no-op. Best-effort:
         if OSC isn't reachable we just won't get push updates; FE renders
@@ -3270,12 +2941,21 @@ class AbletonBridge:
                 self.client.start_listen_solo(track_idx)
             except OSError:  # pragma: no cover - best-effort
                 pass
+            try:
+                # Fader and Track Activator. Same reply pattern; they fill
+                # AbletonState.track_volumes and muted_kinds, which is how
+                # the app knows a playing clip is not being heard.
+                self.client.start_listen_track_volume(track_idx)
+                self.client.start_listen_track_mute(track_idx)
+            except OSError:  # pragma: no cover - best-effort
+                pass
         # Column layout may have shifted (recovery / re-create), so the
-        # track_index → kind mapping behind soloed_kinds can change even
-        # before any new solo push arrives. Recompute from the layout we
-        # were handed (self._deck_columns may not be assigned yet during
+        # track_index → kind mapping behind soloed_kinds and muted_kinds can
+        # change even before any new push arrives. Recompute from the layout
+        # we were handed (self._deck_columns may not be assigned yet during
         # _create_deck_columns).
         self._recompute_soloed_kinds(columns)
+        self._recompute_muted_kinds(columns)
 
     # ------------------------------------------------------------------
     # Cue / preview — audition a candidate clip in headphones without

@@ -1,6 +1,7 @@
 import { useAbletonState } from "../hooks/useAbletonState";
 import { useDeckMap } from "../hooks/useDeckMap";
 import { useSoloTrack } from "../hooks/useTransport";
+import { whyUnheard, type Unheard } from "../lib/heard";
 import {
   ROLE_STYLES,
   TWO_DECK_COLUMN_ORDER,
@@ -29,6 +30,10 @@ import { RoleIcon } from "./RoleIcon";
  * outs — its lit state reads from the contract's ``soloed_kinds`` so it
  * can never contradict Live or the per-deck PFL toggles.
  *
+ * A column the app is leaving out of the recs, the key and the play log says
+ * why in one word: its track is off, its fader is down, or its deck is behind
+ * the crossfader. Faders and Track Activators have no other place on screen.
+ *
  * Drag-to-reorder is removed for now — the canonical fader-order layout
  * carries meaning, so free reordering would break the spatial mental
  * model and the 1:1 APC40 strip mapping.
@@ -36,7 +41,8 @@ import { RoleIcon } from "./RoleIcon";
 export function BoothColumnHeaders() {
   const deckMap = useDeckMap();
   const soloTrack = useSoloTrack();
-  const soloedKinds = useAbletonState().soloed_kinds;
+  const live = useAbletonState();
+  const soloedKinds = live.soloed_kinds;
   const columns = deckMap.data?.columns ?? null;
   // Source of truth for "is it lit": Live's actual solo bus, surfaced via
   // the WS contract. Clicking still sends the solo command (optimistic),
@@ -76,6 +82,7 @@ export function BoothColumnHeaders() {
               : undefined
           }
           trackIdx={columns[deckKind]}
+          unheard={whyUnheard(deckKind, columns[deckKind], live)}
           isSoloed={soloed.has(deckKind)}
           onSoloToggle={() => {
             const idx = columns[deckKind];
@@ -87,10 +94,26 @@ export function BoothColumnHeaders() {
   );
 }
 
+const UNHEARD_TAGS: Record<Unheard, { tag: string; because: (column: string) => string }> = {
+  off: {
+    tag: "off",
+    because: (column) => `${column}'s track is switched off in Live (its Track Activator)`,
+  },
+  fader: {
+    tag: "down",
+    because: (column) => `${column}'s fader is at the bottom`,
+  },
+  crossfader: {
+    tag: "behind",
+    because: (column) => `${column}'s deck is fully behind the crossfader`,
+  },
+};
+
 function ColumnHeaderChip({
   deckKind,
   faderNumber,
   trackIdx,
+  unheard,
   isSoloed,
   onSoloToggle,
 }: {
@@ -99,6 +122,8 @@ function ColumnHeaderChip({
    *  within the APC40's reach — in which case no badge is shown at all. */
   faderNumber: number | undefined;
   trackIdx: number | undefined;
+  /** What keeps this column's clips from being heard, if anything. */
+  unheard: Unheard | null;
   isSoloed: boolean;
   onSoloToggle: () => void;
 }) {
@@ -136,12 +161,22 @@ function ColumnHeaderChip({
         {faderNumber ?? "—"}
       </span>
       <RoleIcon role={role} size={12} />
-      <span className="flex-1 truncate">
+      {/* A column that is not heard says why in one word, in the name's place: a chip has room for one of the two. */}
+      <span className={unheard ? "sr-only" : "flex-1 truncate"}>
         {visibleLabel}
         {sideBadge && (
           <span className="ml-1 opacity-80">{sideBadge}</span>
         )}
       </span>
+      {unheard && (
+        <span
+          className="flex-1 min-w-0 truncate text-[11px] font-mono normal-case tracking-normal text-neutral-300"
+          title={`${UNHEARD_TAGS[unheard].because(deckColumnLabel(deckKind))}, so what plays here is left out of the recs, the key and the play log.`}
+          data-testid={`unheard-${deckKind}`}
+        >
+          {UNHEARD_TAGS[unheard].tag}
+        </span>
+      )}
       {trackIdx != null && (
         <button
           type="button"

@@ -234,6 +234,8 @@ export interface AbletonState {
   is_playing: boolean | null;
   beat: number | null;
   playing_clips: Record<string, number>;
+  /** track_index → fader position 0-1 (0 is the bottom, 0.85 is 0 dB).
+   * Subscribed on deck columns, so it follows the APC40's faders. */
   track_volumes: Record<string, number>;
   /** track_index → output meter level 0-1. Subscribed on deck columns. */
   track_meters: Record<string, number>;
@@ -249,6 +251,9 @@ export interface AbletonState {
    * render their active state from this list so they can't contradict
    * Live or each other. */
   soloed_kinds: string[];
+  /** Deck-kind strings whose Live track is switched off (Track Activator
+   * off). A clip playing on one of these is not being heard. */
+  muted_kinds: string[];
   /** Integer that bumps whenever the loaded deck-cell map changes (load /
    * clear / anchor-fill). The deck-map hook watches this and refetches
    * immediately so the grid reflects changes with no poll lag. */
@@ -265,6 +270,7 @@ export const EMPTY_ABLETON_STATE: AbletonState = {
   playing_positions: {},
   crossfader: null,
   soloed_kinds: [],
+  muted_kinds: [],
   deck_map_revision: 0,
 };
 

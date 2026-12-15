@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import * as api from "../api";
-import { isHeardThroughTheCrossfader } from "../lib/crossfader";
+import { isHeard } from "../lib/heard";
 import { useAbletonState } from "../hooks/useAbletonState";
 import { useBridgeHeartbeat, type BridgeHealth } from "../hooks/useBridgeHeartbeat";
 import { useDeckMap, useResyncDecks } from "../hooks/useDeckMap";
@@ -69,8 +69,10 @@ function StripRow({
 
   // Camelot key of the dominant playing cell — the harmonic anchor for compat
   // math. We scan playing_clips against the deck columns and pick the first
-  // cell that's actually playing (vocals first — the human voice anchors
-  // perceived key most strongly). Falls back to null when nothing is firing.
+  // cell that's actually playing and heard (vocals first — the human voice
+  // anchors perceived key most strongly). A column whose track is off, whose
+  // fader is down or whose deck is behind the crossfader is passed over.
+  // Falls back to null when nothing is firing.
   //
   // Deck-pair: scans both A and B sides per source role; first playing cell
   // wins regardless of side.
@@ -79,6 +81,11 @@ function StripRow({
     const cells = deckMap.data?.cells ?? [];
     const playing = state.playing_clips ?? {};
     if (!columns) return null;
+    const whatLiveLetsThrough = {
+      crossfader: state.crossfader,
+      track_volumes: state.track_volumes,
+      muted_kinds: state.muted_kinds,
+    };
     const orderedDeckKinds = [
       "vocals_a", "vocals_b",
       "bass_a", "bass_b",
@@ -88,7 +95,7 @@ function StripRow({
     ];
     for (const dk of orderedDeckKinds) {
       const trackIdx = columns[dk];
-      if (trackIdx == null || !isHeardThroughTheCrossfader(dk, state.crossfader)) continue;
+      if (trackIdx == null || !isHeard(dk, trackIdx, whatLiveLetsThrough)) continue;
       const sIdx = playing[trackIdx];
       if (sIdx == null) continue;
       const cell = cells.find(
@@ -97,7 +104,7 @@ function StripRow({
       if (cell?.key_camelot) return cell.key_camelot;
     }
     return null;
-  }, [deckMap.data, state.playing_clips, state.crossfader]);
+  }, [deckMap.data, state.playing_clips, state.crossfader, state.track_volumes, state.muted_kinds]);
 
   const deckBpms = useMemo<{ a: number | null; b: number | null }>(() => {
     const playing = state.playing_clips ?? {};
