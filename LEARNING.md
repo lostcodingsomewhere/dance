@@ -166,6 +166,53 @@ Append to the top. Use this template:
 **Next time:** one thing to try
 ```
 
+### 2026-12-14 — The MacBook's library was re-analysed: tempo counts about twice as much in the Song column's recs (no DJing, no rig)
+
+**Played:** Nothing. On the MacBook, with no APC40 and no Scarlett. No audio was
+played and Live was not used.
+**Worked:**
+- **BPM confidence is current on the MacBook.** `dance reprocess --from analyze
+  --all --skip-embeddings` re-analysed all 280 songs in 22 minutes with no errors.
+  The song-level value went up on 269 songs and down on none: from 0.40 to 0.79 on
+  average, and the 229 songs below 0.5 became 20. The backup from before is
+  `~/.dance/backups/dance.db.pre-reprocess-analysis.2026-12-14`.
+- **It changes the Song column's recs and no other column's.** The recommender
+  multiplies a candidate's tempo score by this value. Only the Song column reads
+  the song-level one; Drums, Bass, Vocals and Melody read each stem's own, which
+  was already current. Tried on 24 seed songs, before and after: about 2 of the
+  Song column's top 8 change per seed, and its picks sit closer to the seed's
+  tempo (7.5 BPM away on average before, 6.8 after). The other four columns gave
+  the same lists.
+- Everything else came out as it was: keys, beats, sections, pad positions,
+  embeddings, tags, the graph. No stems were separated again. The run was
+  rehearsed on a scratch copy first, and the library ended up identical to the
+  rehearsal's result.
+**Broke / not known yet:**
+- **The tempo analyzer does not repeat itself exactly.** For a few songs the BPM
+  it gives depends on what the same process analysed before: "Tres Hermanos"
+  three times in a row gave 94.968, 94.958 and 94.974. This run moved two songs,
+  "Tres Hermanos" from 94.9659 to 94.9674 and "Morenita" from 123.9916 to
+  123.9993, and made their pads and loops 1 to 2 ms shorter (positions the same).
+  Over a whole song that is 3 ms and 12 ms. The rehearsal gave the same two
+  values, so a full run repeats; a song analysed alone or in another order may
+  not. Where the analyzer keeps something from one song to the next was not found.
+- 20 songs are still below 0.5 (the lowest is "when the party's over", at 0.0).
+  For those the beats the analyzer finds do not line up on one steady grid well
+  enough to back the tempo up. Whether each one's BPM is right was not checked.
+- `dance build-graph` and `dance export-als --all`, which the command suggests
+  when it ends, were not run. The graph is built from embeddings alone, and those
+  did not change; the two Live Sets on this Mac are from May.
+- The app was not opened. The recs were compared by calling the recommender on
+  the library and on the backup.
+- The Mac mini was not touched.
+**Next time:** On the Mac mini: `git pull`, then `dance doctor`. If it reports a
+pending database change, back up and migrate. Then look at its values:
+`sqlite3 ~/.dance/dance.db "select round(avg(bpm_confidence), 2) from audio_analysis where stem_file_id is null"`.
+About 0.4 means the old ones: back up, then `dance reprocess --from analyze --all
+--skip-embeddings` brings them up to date and makes the pads in the same run.
+About 0.8 means they are current, and `dance reprocess --from detect_regions
+--all` is enough for the pads. Then `docs/session-1.md`.
+
 ### 2026-12-14 — The MacBook's library has its pads; the pipeline no longer dies when two workers open MP3s at once (no DJing, no rig)
 
 **Played:** Nothing. On the MacBook, with no APC40 and no Scarlett. No audio was
@@ -201,11 +248,11 @@ played and Live was not used.
     every table identical to the library's.
 - The numbers and the crash's signature are in `docs/troubleshooting.md`, "Bus
   error when two workers open MP3s at once".
-- Seen on the way: this library's BPM confidence values come from the analysis run
+- Seen on the way: this library's BPM confidence values came from the analysis run
   of 2026-10-13, which started before the change that raises them was committed
   that day. Re-analysing 20 songs on a scratch copy raised all 20, from 0.40 to
-  0.83 on average; the BPMs themselves did not move. `dance reprocess --from
-  analyze --all` would bring the library up to date. Not done.
+  0.83 on average; the BPMs themselves did not move. The whole library was
+  re-analysed later the same day: see the entry above.
 **Broke / not known yet:**
 - The deep tagger (`dance tag --deep`) was not run: its model is not on the
   MacBook. What it loads was checked sample for sample.
