@@ -44,12 +44,13 @@ logger = logging.getLogger(__name__)
 
 
 try:
-    import librosa
     import torch
     from transformers import (
         AutoProcessor,
         Qwen2AudioForConditionalGeneration,
     )
+
+    from dance.audio.loading import load_audio
 
     _QWEN_OK = True
 except ImportError:  # pragma: no cover
@@ -173,9 +174,7 @@ class Qwen2AudioTagger:
 
         # Limit to ~60 s of audio; Qwen2-Audio handles long clips but cost
         # scales with length and 60 s is plenty to characterize a track.
-        audio, _ = librosa.load(
-            str(path), sr=_QWEN_SAMPLE_RATE, mono=True, duration=60.0
-        )
+        audio, _ = load_audio(path, sr=_QWEN_SAMPLE_RATE, mono=True, duration=60.0)
         brief = build_track_brief(session, track)
 
         # Chat template format — list of content blocks per message.

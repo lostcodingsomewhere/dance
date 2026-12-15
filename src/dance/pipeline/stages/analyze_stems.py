@@ -34,6 +34,7 @@ import numpy as np
 
 from sqlalchemy.orm import Session
 
+from dance.audio.loading import load_audio
 from dance.config import Settings
 from dance.core.database import now_utc, AudioAnalysis, StemFile, StemKind, Track, TrackState
 from dance.core.serialization import encode_curve
@@ -136,7 +137,7 @@ class StemAnalysisStage:
             if not source.exists():
                 continue
             try:
-                audio, sr = librosa.load(str(source), sr=ESSENTIA_SAMPLE_RATE, mono=True)
+                audio, sr = load_audio(source, sr=ESSENTIA_SAMPLE_RATE, mono=True)
                 bpm, _confidence = estimate_bpm(audio, sr)
             except Exception as exc:  # noqa: BLE001 — try the next source
                 logger.warning("Tempo fallback failed on %s: %s", source, exc)
@@ -158,7 +159,7 @@ class StemAnalysisStage:
         if not stem_path.exists():
             raise FileNotFoundError(f"Stem audio missing: {stem_path}")
 
-        audio, sr = librosa.load(str(stem_path), sr=SAMPLE_RATE, mono=True)
+        audio, sr = load_audio(stem_path, sr=SAMPLE_RATE, mono=True)
         duration_s = len(audio) / sr if sr else 0.0
 
         # ---- RMS curve + energy summary --------------------------------

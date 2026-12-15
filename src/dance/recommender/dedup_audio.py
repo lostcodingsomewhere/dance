@@ -78,11 +78,13 @@ def compare_recordings(path_a: str, path_b: str, dur_a: float, dur_b: float) -> 
 
     try:
         import librosa
+
+        from dance.audio.loading import load_audio
     except ImportError as exc:  # pragma: no cover - environment-dependent
         return AudioMatch(None, None, f"librosa unavailable: {exc}")
 
     def chroma(path: str, offset: float, duration: float):
-        y, _ = librosa.load(path, sr=_SR, mono=True, offset=offset, duration=duration)
+        y, _ = load_audio(path, sr=_SR, mono=True, offset=offset, duration=duration)
         if y.size < _SR:
             return None
         c = librosa.feature.chroma_cqt(y=y, sr=_SR, hop_length=_HOP)

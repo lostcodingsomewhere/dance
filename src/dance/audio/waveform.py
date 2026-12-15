@@ -22,8 +22,9 @@ import os
 import tempfile
 from pathlib import Path
 
-import librosa
 import numpy as np
+
+from dance.audio.loading import load_audio
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +63,7 @@ def compute_peaks(audio_path: Path, num_peaks: int = 200) -> tuple[list[float], 
     if num_peaks <= 0:
         raise ValueError(f"num_peaks must be positive, got {num_peaks}")
 
-    audio, sr = librosa.load(str(audio_path), sr=None, mono=True)
+    audio, sr = load_audio(audio_path, sr=None, mono=True)
     if audio.size == 0:
         return [0.0] * num_peaks, 0.0
 

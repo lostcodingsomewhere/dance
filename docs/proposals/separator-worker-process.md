@@ -60,6 +60,16 @@ roughly double the compute today, about 3 min for a median track. Two consequenc
   Python 3.14 venv (`docs/troubleshooting.md:44-46`, heal ledger `52ace3d`). The venv is
   3.13.3 today. The case for this proposal is the blast radius when a crash does happen
   (Experiment A), a bound on hangs, and the second separator, not crash frequency.
+  **Update 2026-12-14:** exit 138 did appear on the 3.13.3 venv, in `detect_regions`, and it
+  was not Demucs. Two workers opened MP3s at the same moment and the process died inside
+  libsndfile's MP3 reader (`docs/troubleshooting.md`, "Bus error when two workers open MP3s at
+  once"). It is fixed in-process: every read goes through `dance.audio.loading.load_audio`,
+  one thread at a time. `separate`'s two workers opened MP3s the same way, so the crash
+  documented on the 3.14 venv may have been this one; no crash report from those runs is left
+  to check. The case for this proposal is unchanged. Two things in it are affected: a worker
+  process that reads audio has to read it with `load_audio` too (`tests/test_audio_loading.py`
+  fails on a direct read under `src/dance`), and the ledger's "(try DANCE_DEMUCS_DEVICE=cpu)"
+  hint was wrong for this crash.
 - **The ledger cannot tell a native crash from a killed parent.** Track 206 was in flight
   when job `a899e3e07547` was SIGTERMed. It was healed, claimed again, and was in flight when
   `58aad2d89779` was SIGTERMed too. Under today's ledger the next run would have flagged it

@@ -107,7 +107,7 @@ def _settings(tmp_path: Path, **kw) -> Settings:
 
 def _track(tmp_path: Path, make_track):
     audio = tmp_path / "mix.wav"
-    audio.write_bytes(b"RIFF0000WAVE")  # existence only — librosa.load is patched
+    audio.write_bytes(b"RIFF0000WAVE")  # existence only — load_audio is patched
     return make_track(file_path=str(audio), file_name=audio.name, state=TrackState.ANALYZED.value)
 
 
@@ -128,7 +128,7 @@ def _run(stage, session, track, settings, mix, apply_fn, get_model_fn=None, sf_w
         patch.object(sep, "_DEMUCS_OK", True),
         patch.object(sep, "torch", _fake_torch()),
         patch.object(sep, "apply_model", apply_fn),
-        patch.object(sep.librosa, "load", lambda *a, **k: (mix, SR)),
+        patch.object(sep, "load_audio", lambda *a, **k: (mix, SR)),
     ]
     if get_model_fn is not None:
         patches.append(patch.object(sep, "get_model", get_model_fn))

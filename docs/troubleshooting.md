@@ -43,6 +43,8 @@ The deep tagger's Qwen2-Audio is the most fragile on MPS — see `src/dance/llm/
 
 ## Demucs separation crashes (SIGBUS / exit 138) on Python 3.14
 
+**First check which crash it is.** Exit 138 has a second cause that has nothing to do with Demucs, MPS or Python 3.14: two workers opening MP3s at the same moment (next section, fixed in the code on 2026-12-14). The newest crash report in `~/Library/Logs/DiagnosticReports/Python-*.ips` tells the two apart. `separate` ran two workers that each opened an MP3, so some crashes filed under this heading may have been that one. That could not be checked: no crash report from those runs is left on the MacBook.
+
 On this machine's off-spec **Python 3.14** venv, Demucs stem-separation can die with a **bus error (SIGBUS)** — the process exits with code **138** (128 + signal 10) and the track makes no progress (no stems produced, the run bounces straight to the next track or to an `error` state). This is a native crash in the torch/Demucs stack under the non-standard interpreter, not a bug in the pipeline code. Stems are written to hidden `.<kind>.*.partial.wav` temps and renamed into place only once all four are complete, so a crash never leaves a truncated `<kind>.wav` for Live to load; stranded temps are swept on the next separation of that track.
 
 **Workaround — run separation on CPU:**
@@ -57,6 +59,43 @@ CPU separation is slower (a few minutes per track instead of ~1–3) but stable 
 - **Make sure ffmpeg is installed** (`brew install ffmpeg`) — a missing/half-broken ffmpeg can surface as an abrupt native exit during decode rather than a clean error.
 
 If you need MPS speed, the durable fix is to run the pipeline on a spec-compliant Python 3.10 interpreter (see the Python-3.14 memory note); CPU separation is the right move when you just need the run to finish.
+
+## Bus error when two workers open MP3s at once (exit 138)
+
+**Fixed in the code on 2026-12-14.** This section is here so the crash can be recognised if it comes back.
+
+**What it looked like.** `dance reprocess --from detect_regions --all` died five seconds in with `Bus error: 10`, exit code 138, no Python traceback, and two songs left in `detecting_regions`. This was the MacBook: Python 3.13.3, `soundfile` 0.13.1 (which ships its own libsndfile 1.2.2 with mpg123 built in), librosa 0.11.0. Demucs and MPS were not running.
+
+**The crash report** (`~/Library/Logs/DiagnosticReports/Python-<date>.ips`) tells it apart from the Demucs crash above:
+
+- `EXC_BAD_ACCESS (SIGBUS)`. The crashed thread jumped to address `0x1` under `sf_open → psf_open_file → mpeg_open → mpeg_init`.
+- A second thread was inside `sf_open → … → mpeg_init → INT123_frame_init_par → INT123_defdec` at the same moment.
+
+**Cause.** libsndfile sets up a new mpg123 decoder for every MP3 it opens and takes no lock while doing it. Its own source has a `FIXME - Threading issues` note just above that code (`src/mpeg_decode.c`, `mpeg_decoder_init`). Two opens that overlap can kill the process. Which data the two threads fight over inside mpg123 was not pinned down. Every pipeline stage runs two workers and several stages run at once, so two `librosa.load` calls do land together, most easily right as a run starts.
+
+**The fix.** Every read goes through `dance.audio.loading.load_audio`. It returns exactly what `librosa.load` returns and lets one thread at a time open and decode. See [`dev.md`](dev.md) "Reading audio files".
+
+**Measured on the MacBook** with real MP3s from the library. Each trial is a fresh process. "Lined up" means a test shim held each thread just before its open and released two of them at the same instant.
+
+| Test | Old code path | Through `load_audio` |
+|---|---|---|
+| Two threads open with bare `soundfile`, first opens of the process | 21 of 160 died | not applicable |
+| The same after one earlier open in the process | 4 of 160 died | not applicable |
+| Two threads each read one MP3 | 1 of 60 died | 0 of 150 died |
+| Eight threads, 48 overlapping reads per trial | 2 of 60 died | 0 of 60 died |
+| Two threads each read one MP3, opens lined up | 10 of 100 died | 0 of 100 died. The shim never got two opens to line up |
+| An MP3 read and a WAV write (as `separate` saves stems), opens lined up | not applicable | 0 of 100 died, with the two opens lined up in all 100 |
+| `dance reprocess --from detect_regions` on 40 songs, two workers, opens lined up | 2 of 10 runs died. The 8 that finished had 54 pairs of opens lined up | 0 of 10 runs died. All 390 MP3 opens happened alone. The last run's regions and pads were identical to the library's |
+| Seven songs through all five stages (one from scratch, so Demucs and CLAP ran for real), opens lined up | died after 5 s, the one time it was run | finished. All 22 MP3 opens happened alone |
+| `dance reprocess --from detect_regions --all`, 280 songs, two workers, nothing lined up | died after 5 s, the one time it was run | finished in 150 s with no errors (one worker took 232 to 236 s). Every table came out identical to the library's, all 6,975 pads included |
+
+**Nothing else changed.** With the old code and the fixed code each run on the same 20 songs through all five stages, the two results are identical row for row: 100 analysis rows, 14,500 beats, 340 sections, 2,670 regions (pads included) and 99 embeddings, bit for bit. With Demucs' random shifts off (`DANCE_DEMUCS_SHIFTS=0`), the eight stem files of two songs were byte-identical between the two. What the lock costs is in [`dev.md`](dev.md) "Reading audio files".
+
+**If exit 138 shows up again**
+
+1. Open the newest `Python-*.ips` report. `sf_open` and `mpeg_init` in the crashed thread mean some code is reading audio without `load_audio`. Run `pytest tests/test_audio_loading.py`: it lists every direct read under `src/dance`. Frames in torch or Metal mean the Demucs crash above.
+2. Run the same command again. Songs that were mid-stage are put back and picked up (checked on a crashed scratch copy).
+3. A song that was mid-stage in two crashed runs, without getting through the stage in between, is set to `error` with "repeated native crash … (try DANCE_DEMUCS_DEVICE=cpu)". That message names Demucs whatever the stage was. Put such a song back with `dance reprocess --from <stage> --track-id <id> --include-errors`.
 
 ## "Another pipeline run is already in progress" (exit 75 / HTTP 409)
 

@@ -84,6 +84,28 @@ There are 41 vitest files under `companion-app/tests/`. The older ones cover sin
 
 The dispatcher will pick up your stage automatically — no other file changes needed. If `input_state == output_state`, the dispatcher's outer loop will run forever on that stage; bound the work in `process()` itself.
 
+If the stage reads audio, read it with `load_audio` (next section).
+
+## Reading audio files
+
+Every audio file is read through one function, in the pipeline and in the API alike:
+
+```python
+from dance.audio.loading import load_audio
+
+samples, rate = load_audio(track.file_path, sr=22050, mono=True)
+```
+
+It returns exactly what `librosa.load(path, sr=..., mono=..., offset=..., duration=...)` returns, sample for sample, and lets one thread at a time into the file reader. Don't call `librosa.load`, `soundfile.read` or `soundfile.SoundFile` yourself.
+
+Why: libsndfile's MP3 reader is not safe when two threads open a file at the same moment. The process dies with a bus error (exit 138) and no Python exception. Every stage runs two workers and several stages run at once, so two opens do coincide. See [`troubleshooting.md`](troubleshooting.md) "Bus error when two workers open MP3s at once" for the crash signature and the numbers.
+
+- Only opening and decoding wait their turn: about 40 ms per minute of MP3, so 0.2 s for a five-minute song. Mixing down to mono and resampling run outside the lock, so workers still overlap there. Measured on the MacBook, loading 16 songs at 44.1 kHz mono: one thread 5.9 s, two threads 4.1 s (3.1 s without the lock), four threads 4.1 s (1.7 s without). Loading no longer gets faster past two threads; the rest of a stage's work is not affected. On a whole stage the cost is lost in the noise: `dance reprocess --from detect_regions` on 80 songs with the stock two workers took 864 ms per song before the lock and 874 ms with it (three runs each, standard error 22 ms).
+- The lock is per process. That is enough: the crash needs two threads of one process.
+- Writing is not covered and does not need to be. `separate` writes its WAV stems with `soundfile.write` while other workers read.
+- In a stage that probes for optional packages, import `load_audio` inside the same `try` block as the probe (see `detect_regions.py`): `dance.audio.loading` imports librosa at the top.
+- `tests/test_audio_loading.py` reads every file under `src/dance` and fails on a direct read. In a test, stand in for the reader with `patch.object(the_stage_module, "load_audio", ...)`.
+
 ## Adding a new API endpoint
 
 Routers live in `src/dance/api/routers/`. Each file is a `APIRouter(prefix=..., tags=[...])` exposed via `router` and wired in `src/dance/api/app.py:93`.
@@ -232,6 +254,7 @@ src/dance/
   config.py               pydantic-settings
   core/database.py        SQLAlchemy models (one file by design)
   core/serialization.py   embedding pack/unpack
+  audio/                  loading.py (load_audio: the one way to read an audio file), waveform.py (peaks)
   pipeline/
     dispatcher.py         Stage runner
     stage.py              Stage Protocol
