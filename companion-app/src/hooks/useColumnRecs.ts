@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import * as api from "../api";
-import { isHeardThroughTheCrossfader } from "../lib/crossfader";
+import { isHeard } from "../lib/heard";
 import { pageOfScene } from "../lib/pages";
 import { sideOf, type DeckSide } from "../lib/roles";
 import { useAppStore } from "../store";
@@ -70,20 +70,36 @@ export function useColumnRecs(
       const s = playing[trackIdx];
       if (s != null) playingSceneIdxs.add(s);
     }
+    const whatLiveLetsThrough = {
+      crossfader: ableton.crossfader,
+      track_volumes: ableton.track_volumes,
+      muted_kinds: ableton.muted_kinds,
+    };
     const excludeTracks: number[] = [];
     const stemIds: number[] = [];
     for (const c of cells) {
       if (playingSceneIdxs.has(c.scene_index)) {
         excludeTracks.push(c.track_id);
-        // Feed the embedding signal: collect stem-file ids of the cells
-        // currently firing. Mix cells / not-yet-analyzed stems carry a
-        // null stem_file_id — skip those.
-        const heard = isHeardThroughTheCrossfader(c.kind, ableton.crossfader);
+        // Feed the embedding signal: the stems whose own pad is playing and
+        // heard. The other deck's stems share these rows, so a row playing
+        // on one column says nothing about the rest. A stem whose track is
+        // off, whose fader is down or whose deck is behind the crossfader is
+        // left out too. Mix cells / not-yet-analyzed stems carry a null
+        // stem_file_id — skip those.
+        const liveTrack = columns[c.kind];
+        const isPlaying = liveTrack != null && playing[liveTrack] === c.scene_index;
+        const heard = isPlaying && isHeard(c.kind, liveTrack, whatLiveLetsThrough);
         if (c.stem_file_id != null && heard) stemIds.push(c.stem_file_id);
       }
     }
     return { stemIds, excludeTracks };
-  }, [deckMap.data, ableton.playing_clips, ableton.crossfader]);
+  }, [
+    deckMap.data,
+    ableton.playing_clips,
+    ableton.crossfader,
+    ableton.track_volumes,
+    ableton.muted_kinds,
+  ]);
 
   const boothPage = useAppStore((s) => s.boothPage);
   const deckOfSong = useMemo(() => {

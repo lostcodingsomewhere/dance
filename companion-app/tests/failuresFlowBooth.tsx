@@ -21,13 +21,6 @@ export const SONG_COLUMN = "mix";
 export const WARP_CHECK_DELAY_MS = 18_000;
 export const LIVE_IS_DOWN = "Could not reach Ableton Live over OSC: [Errno 61] Connection refused";
 
-const FX_RETURNS_IN_LIVE = {
-  filter: { a: false, b: false },
-  reverb: { a: false, b: false },
-  delay: { a: false, b: false },
-  discovered: { returns: { filter: 11, reverb: 12, delay: 13 }, scenes: { riser: 0 } },
-};
-
 export function recommendation() {
   return {
     track_id: RECOMMENDED.track_id,
@@ -91,7 +84,6 @@ export class BoothMidSet {
     if (fromLive !== undefined) return fromLive;
     const { path, body } = request;
     if (path.endsWith("/ableton/decks")) return { columns: LIVE_TRACK_OF, cells: this.inLive };
-    if (path.endsWith("/ableton/fx/state")) return FX_RETURNS_IN_LIVE;
     if (path.endsWith("/recommend/by-column")) {
       const column = (body as { column: string }).column;
       return { column, combo_size: 0, recs: column === SONG_COLUMN ? [recommendation()] : [] };

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dance: practice</title>
+<link rel="stylesheet" href="practice.css">
+</head>
+<body>
+
+<aside class="side">
+  <a class="back" href="index.html">← Course</a>
+  <h1>Practice</h1>
+  <p class="side-sub">Twelve short lessons on a pretend rig. For each one: watch it, do it with the guides on, do it with them off, then do it on the APC40.</p>
+  <ol id="lesson-list" class="lesson-list"></ol>
+  <p class="pips-key"><span class="pip on"></span> guides on <span class="pip on"></span> guides off <span class="pip on"></span> on the rig</p>
+  <div class="side-tools">
+    <button type="button" class="side-link" id="open-map">APC40 control map</button>
+    <button type="button" class="side-link" id="open-midi">Use the real APC40</button>
+  </div>
+</aside>
+
+<main>
+  <section class="view" id="view-lesson">
+    <header>
+      <p class="eyebrow" id="lesson-eyebrow"></p>
+      <h2 id="lesson-title"></h2>
+      <p class="goal" id="lesson-goal"></p>
+      <p class="why" id="lesson-why"></p>
+    </header>
+
+    <div id="trainer">
+      <div class="bar">
+        <button type="button" class="btn" id="btn-demo">Show me</button>
+        <button type="button" class="btn primary" id="btn-guided">Try it, guides on</button>
+        <button type="button" class="btn" id="btn-solo">Try it, guides off</button>
+        <button type="button" class="btn" id="btn-stop">Stop</button>
+        <span class="spacer"></span>
+        <label>Tempo
+          <select id="tempo">
+            <option value="100">100, slow</option>
+            <option value="112">112</option>
+            <option value="124" selected>124</option>
+          </select>
+        </label>
+        <button type="button" class="btn" id="btn-sound" aria-pressed="true">Sound on</button>
+      </div>
+
+      <div class="coach" id="coach" aria-live="polite"></div>
+      <div class="clock" id="clock"></div>
+
+      <div class="rig" id="rig">
+        <div class="rig-grid" id="rig-grid"></div>
+        <div class="rig-foot">
+          <div class="xf-wrap">
+            <span>A</span>
+            <div class="xf" id="xf" role="slider" tabindex="0" aria-label="Crossfader" aria-valuemin="0" aria-valuemax="100"><div class="xf-thumb"></div></div>
+            <span>B</span>
+          </div>
+          <button type="button" class="btn play" id="play">Play</button>
+          <div class="pages" id="pages"></div>
+        </div>
+      </div>
+
+      <div class="under">
+        <section class="card">
+          <h3>This take</h3>
+          <ul class="checks" id="checks"></ul>
+        </section>
+        <section class="card">
+          <h3>How</h3>
+          <ol id="steps"></ol>
+        </section>
+        <section class="card">
+          <h3>Then on the rig</h3>
+          <ol id="rig-steps"></ol>
+          <p class="pass-line" id="rig-pass"></p>
+          <label class="tick"><input type="checkbox" id="rig-done"> Done on the rig</label>
+        </section>
+      </div>
+
+      <p class="note">Keys: the four rows <kbd>1</kbd>–<kbd>8</kbd>, <kbd>Q</kbd>–<kbd>I</kbd>, <kbd>A</kbd>–<kbd>K</kbd>, <kbd>Z</kbd>–<kbd>,</kbd> are the top four pad rows. Hold <kbd>Shift</kbd> with any of them for that column's Clip Stop. <kbd>9</kbd> <kbd>O</kbd> <kbd>L</kbd> <kbd>.</kbd> launch a row. <kbd>←</kbd> <kbd>→</kbd> throw the crossfader, <kbd>↓</kbd> centres it. <kbd>[</kbd> <kbd>]</kbd> turn the page.</p>
+      <p class="note">What is different from your rig: here every section is 8 bars and every pad loops. In a Set written by the app the sections are as long as the song made them, the vocal pad plays on through the song instead of looping, and the five rows are that song's own five cue points, in whatever order they come. The songs are synthesized, so the page needs no audio files.</p>
+    </div>
+
+    <div id="manual" hidden>
+      <ol id="manual-steps"></ol>
+      <ul class="manual-list" id="manual-list"></ul>
+      <p class="pass-line" id="manual-pass"></p>
+    </div>
+  </section>
+
+  <section class="view" id="view-map" hidden>
+    <p class="eyebrow">Reference</p>
+    <h2>The APC40, control by control</h2>
+    <p class="why">Click a group of controls. The drawing is not to scale. Everything here comes from Akai's user guide, Live's own APC40 script and the way the app writes a Set; none of it has been checked on your device for this page, so treat lesson 1 on the rig as the check.</p>
+    <div id="map"></div>
+  </section>
+
+  <section class="view" id="view-midi" hidden>
+    <p class="eyebrow">Experimental</p>
+    <h2>Play the lessons on the real APC40</h2>
+    <p class="why">With Live closed, this page can listen to the APC40 directly, so the pads, Clip Stop buttons, Scene Launch buttons, faders and crossfader under your hands drive the practice rig. Written from Akai's published numbers and not yet tried on a device: the first time you use it, expect something to be off, and note what.</p>
+    <div class="midi-box">
+      <ol>
+        <li>Quit Ableton Live. While Live is open the same presses also start clips there.</li>
+        <li>Switch the APC40 off and on, so it is in its power-up mode.</li>
+        <li>Open this page in Chrome or Edge at <code>http://localhost:5173/course/practice.html</code> and press Connect.</li>
+        <li>Press the top-left pad. The line under the Connect button should say column 1, row 1. If it says row 5, tick "Rows upside down".</li>
+        <li>Go back to a lesson and play it from the APC40.</li>
+      </ol>
+      <div class="midi-row">
+        <button type="button" class="btn primary" id="midi-connect">Connect</button>
+        <span class="midi-status" id="midi-status">Not connected.</span>
+      </div>
+      <div class="midi-row">
+        <label class="tick"><input type="checkbox" id="midi-flip"> Rows upside down</label>
+        <label class="tick"><input type="checkbox" id="midi-light"> Light the pads from this page</label>
+      </div>
+      <p class="midi-last" id="midi-last"></p>
+      <p class="note">What is mapped: the 40 pads, the 8 Clip Stop buttons, the 5 Scene Launch buttons, Stop All Clips, the 8 track faders, the crossfader, Play, the Solo buttons (as Cue) and the up and down arrows (as the page). Nothing else on the APC40 does anything here.</p>
+    </div>
+  </section>
+</main>
+
+<script src="practice-engine.js"></script>
+<script src="practice-lessons.js"></script>
+<script src="practice-audio.js"></script>
+<script src="practice-midi.js"></script>
+<script src="practice-map.js"></script>
+<script src="practice-ui.js"></script>
+</body>
+</html>

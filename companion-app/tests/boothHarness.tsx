@@ -121,6 +121,7 @@ export class BoothBackend {
       playing_positions: {},
       crossfader: 0,
       soloed_kinds: [],
+      muted_kinds: [],
       deck_map_revision: 1,
       ...alsoInLive,
     };

@@ -1372,6 +1372,121 @@ def test_bridge_soloed_kinds_stable_canonical_order():
         bridge.stop()
 
 
+def test_client_fader_and_activator_listen_addresses():
+    """The fader (volume) and Track Activator (mute) use the generic track
+    listen verbs, start and stop."""
+    port = _free_port()
+    received: list[tuple[str, tuple[Any, ...]]] = []
+    listener = AbletonOSCListener(port=port)
+    listener.on_any(lambda addr, args: received.append((addr, args)))
+    listener.start()
+    try:
+        client = AbletonOSCClient(port=port)
+        client.start_listen_track_volume(5)
+        client.stop_listen_track_volume(5)
+        client.start_listen_track_mute(6)
+        client.stop_listen_track_mute(6)
+        assert _wait_for(lambda: len(received) >= 4)
+        by_addr = {a: args for a, args in received}
+        assert by_addr["/live/track/start_listen/volume"] == (5,)
+        assert by_addr["/live/track/stop_listen/volume"] == (5,)
+        assert by_addr["/live/track/start_listen/mute"] == (6,)
+        assert by_addr["/live/track/stop_listen/mute"] == (6,)
+    finally:
+        listener.stop()
+
+
+def test_bridge_listens_to_every_deck_columns_fader_and_activator():
+    """Adopting the ten deck columns subscribes to the fader and the Track
+    Activator of each one. Without it track_volumes and muted_kinds stay empty
+    however the DJ moves the controls, which is how it was until 2026-12-14."""
+    deck_tracks = [
+        "Deck Drums A", "Deck Bass A", "Deck Vocals A", "Deck Other A",
+        "Deck Drums B", "Deck Bass B", "Deck Vocals B", "Deck Other B",
+        "Deck Mix A", "Deck Mix B",
+    ]
+    with _FakeLive(initial_names=deck_tracks) as live:
+        bridge = live.make_bridge()
+        bridge.start()  # adopts the columns it finds, then subscribes
+        try:
+            every_deck_track = set(range(len(deck_tracks)))
+            for address in (
+                "/live/track/start_listen/volume",
+                "/live/track/start_listen/mute",
+            ):
+                assert _wait_for(
+                    lambda: {int(args[0]) for args in live.args_for(address)}
+                    == every_deck_track
+                ), address
+        finally:
+            bridge.stop()
+
+
+def test_bridge_muted_kinds_derived_from_mute_pushes():
+    """A /live/track/get/mute push for a deck column lands in muted_kinds as
+    its deck-kind, in deck order; switching the track back on removes it; a
+    track that is not a deck column is ignored."""
+    listen_port = _free_port()
+    send_port = _free_port()
+    bridge = AbletonBridge(send_port=send_port, listen_port=listen_port)
+    bridge.start()
+    try:
+        bridge._deck_columns = {
+            kind: i for i, kind in enumerate(_DECK_COLUMN_ORDER)
+        }
+        fake_live = udp_client.SimpleUDPClient("127.0.0.1", listen_port)
+        # AbletonOSC sends the property as a bool; an int must work as well.
+        fake_live.send_message("/live/track/get/mute", [8, True])
+        fake_live.send_message("/live/track/get/mute", [1, 1])
+        fake_live.send_message("/live/track/get/mute", [99, True])
+        assert _wait_for(lambda: bridge.state.muted_kinds == ["bass_a", "mix_a"])
+        fake_live.send_message("/live/track/get/mute", [1, False])
+        assert _wait_for(lambda: bridge.state.muted_kinds == ["mix_a"])
+        assert bridge.state.to_dict()["muted_kinds"] == ["mix_a"]
+    finally:
+        bridge.stop()
+
+
+def test_bridge_muted_kinds_follow_the_deck_columns_when_the_layout_changes():
+    """What Live said about a track is kept by track index, so a new column
+    layout re-reads it: the kind now sitting on a switched-off track is the
+    muted one, and with no columns nothing is."""
+    bridge = AbletonBridge(send_port=_free_port(), listen_port=_free_port())
+    bridge._deck_columns = {kind: i for i, kind in enumerate(_DECK_COLUMN_ORDER)}
+    bridge._on_track_mute("/live/track/get/mute", (0, True))
+    assert bridge.state.muted_kinds == ["drums_a"]
+
+    role_by_role = {
+        "drums_a": 1, "drums_b": 0, "bass_a": 2, "bass_b": 3,
+        "vocals_a": 4, "vocals_b": 5, "other_a": 6, "other_b": 7,
+        "mix_a": 8, "mix_b": 9,
+    }
+    bridge._subscribe_deck_columns(role_by_role)
+    assert bridge.state.muted_kinds == ["drums_b"]
+
+    bridge.reset_deck_columns()
+    assert bridge.state.muted_kinds == []
+
+
+def test_bridge_track_volumes_follow_fader_pushes():
+    """A /live/track/get/volume push lands in track_volumes under its track
+    index, and the newest position replaces the last."""
+    listen_port = _free_port()
+    bridge = AbletonBridge(send_port=_free_port(), listen_port=listen_port)
+    bridge.start()
+    try:
+        fake_live = udp_client.SimpleUDPClient("127.0.0.1", listen_port)
+        fake_live.send_message("/live/track/get/volume", [1, 0.85])
+        assert _wait_for(
+            lambda: abs(bridge.state.track_volumes.get(1, -1.0) - 0.85) < 1e-6
+        )
+        fake_live.send_message("/live/track/get/volume", [1, 0.0])
+        assert _wait_for(lambda: bridge.state.track_volumes.get(1) == 0.0)
+        assert bridge.state.to_dict()["track_volumes"] == {1: 0.0}
+    finally:
+        bridge.stop()
+
+
 def test_bridge_deck_map_revision_bumps_on_load(tmp_path):
     """deck_map_revision increments on each push_track_to_live (a deck-cell
     mutation), so the FE knows to refetch the deck map."""

@@ -1,5 +1,18 @@
 # FX Phase 1 — Filter Return + Riser One-Shot (Live Author Runbook)
 
+> ⚠️ **Do not follow this runbook (found 2026-12-14).** It cannot work as written, for two reasons.
+> (1) The bridge finds its FX tracks in `/live/song/get/track_names`, which is Live's ordinary tracks only.
+> A *return* track named `Filter` is never in that list, so the HPF button never enables.
+> (2) A high-pass filter on a send adds a thin copy on top of the full signal. It cannot take the lows
+> out of a deck, which is the whole point of the move.
+> What to do instead is in [`apc40-practice-and-rig-gaps.md`](apc40-practice-and-rig-gaps.md), tracks B and C.
+> Reverb and delay throws already work from the APC40's Sends knobs, because the Set ships with Live's
+> stock Reverb and Delay returns (course lesson 6.4).
+>
+> **2026-12-14: the app side of this is gone.** The HPF, REV, DLY and Riser buttons, the
+> `/ableton/fx/*` routes and the bridge's FX discovery were removed (track C of that proposal).
+> Everything below describes code that no longer exists; it is kept as a record.
+
 Status: **runbook** — execute in Ableton Live, 5–10 minutes, one-time per `.als` template refresh.
 
 What this gives you:

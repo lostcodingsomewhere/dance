@@ -191,6 +191,39 @@ python scripts/grid_diff.py --als fixed.als --json new.json --baseline base.json
 
 The DB is opened read-only and never created (`file:…?mode=ro`, plus `immutable=1` only when its `-wal` is empty, so a running backend can't hide fresh beats). Ship a grid change only when the gate exits 0. Every track the baseline measured is judged again (a reference that stopped matching is a `grid_missing` regression; `--track` narrows on purpose), every metric that worsens past its tolerance fails, and so does a track measured against a different reference than its baseline (`reference_changed`: other warp markers, clip kind or sample end; `--allow-reference-change` demotes it). One waiver: on a track that already fails, when the beats table's own grid-tempo error shrank past its tolerance and by at least a fifth in the same run (drift alone never triggers it), its F1 / timing / bar-phase drops are printed as warnings, because once a grid slips past half a beat those numbers swing with the phase sawtooth (a 0.5 % → 0.1 % tempo fix can lower F1). Without a tempo change nothing is waived; `--strict` waives nothing at all. Stem clips are judged against that stem's own `audio_analysis.bpm`, and a NULL BPM fails rather than falling back. Live's grid is clipped to the span of dance's beats, and how much of it is covered is reported as `reference_coverage`; its end is the sample's real length (Set or file header), with `tracks.duration_seconds` only as a flagged fallback. Two same-kind clips with different warps make a track `ambiguous_reference` until `--ref-source` picks one. A dance-exported `.als` works as a reference too, but it only encodes `audio_analysis.bpm` from 0:00 — it is a plumbing check, not ground truth.
 
+## The course and the practice page
+
+`docs/course/` holds two static pages with no build step: `index.html` (the reading course) and
+`practice.html` (twelve graded lessons on a pretend rig). The app serves a copy of the folder from
+`companion-app/public/course/`, which is how the Booth's course link and
+`http://localhost:5173/course/practice.html` work.
+
+**`docs/course/` is the source. The copy must match it byte for byte**, and
+`companion-app/tests/practiceCourse.test.js` fails when it does not. After any edit:
+
+```bash
+cp docs/course/* companion-app/public/course/
+(cd companion-app && npx vitest run tests/practiceCourse.test.js)
+```
+
+The practice page is plain script files, loaded in this order:
+
+| File | What it holds |
+|---|---|
+| `practice-engine.js` | The rules of the rig: pads wait for the bar, faders act at once, the crossfader, pages. No sound, no DOM. Keeps a tape of every bar that lessons grade. |
+| `practice-lessons.js` | The twelve lessons: setup, checks, hints, the "Show me" script and the steps to repeat on the rig. |
+| `practice-audio.js` | Four synthesized songs (no audio files) and the clock that drives the engine. |
+| `practice-midi.js` | Optional: reads the real APC40 over Web MIDI. Written from Akai's published numbers and not yet tried on the device. |
+| `practice-map.js` | The clickable APC40 control map. |
+| `practice-ui.js` | The page: rig, phrase clock, hints, progress (kept in `localStorage`). |
+
+The engine and the lessons load in Node as well, so the same test file plays every lesson's worked
+take through the engine and expects it to pass, and expects an idle take not to. To add a lesson, add an
+entry to `LESSONS` with a `demo` (or a `solution`) that passes its own `evaluate`.
+
+The practice rig is a model, not Live: it has no warp, no real audio and its own crossfade curve. What a
+control does on the real rig is in the page's control map, each line marked with where it comes from.
+
 ## Repo layout (developer cheat-sheet)
 
 ```
